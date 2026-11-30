@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podo.Pro — запись</title>
+<style>
+:root{
+  --bg:#edf1ec; --card:#ffffff; --ink:#1d2a22; --muted:#66756b; --line:#d6ded7;
+  --accent:#2f6b4a; --accent-ink:#ffffff; --ok:#1f7a5c; --ok-bg:#dff3ea; --chip:#f2f6f2;
+  --warn:#a8285a; --warn-bg:#fbe9f0;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121a15; --card:#1a251e; --ink:#eaf1ec; --muted:#9bada1; --line:#2b3a31;
+    --accent:#6fcf9b; --accent-ink:#0d1a12; --ok:#5fd0a5; --ok-bg:#16392d; --chip:#223028;
+    --warn:#ff8fb3; --warn-bg:#3a1b27;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;-webkit-text-size-adjust:100%}
+#app{max-width:440px;margin:0 auto;padding:14px 14px 40px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.brand small{display:block;font-size:13px;font-weight:400;color:var(--muted);letter-spacing:0}
+.lang{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+h2{font-size:19px;margin:0 0 12px}
+h3{font-size:15px;margin:0 0 8px}
+.dots{display:flex;gap:6px;margin-bottom:14px}
+.dots i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 14px;margin-bottom:8px}
+.opt:active{background:var(--chip)}
+.opt[disabled]{opacity:.6}
+.opt .sub{display:block;font-size:13px;color:var(--muted)}
+.opt .price{font-weight:600;white-space:nowrap}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.day{flex:0 0 auto;min-width:62px;text-align:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;font-size:13px}
+.day b{display:block;font-size:17px}
+.day small{display:block;font-size:10px;line-height:1.2;margin-top:1px}
+.day.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.day.off,.day.off:active{background:var(--chip);color:var(--muted);opacity:.6;cursor:not-allowed}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 0;font-weight:600}
+.slot.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.muted{color:var(--muted);font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+input.bad{border-color:var(--warn)}
+.hint{font-size:13px;margin-top:8px;color:var(--muted);min-height:18px}
+.hint.bad{color:var(--warn)}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.primary{width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:14px;font-weight:700;margin-top:12px}
+.primary[disabled]{opacity:.55;cursor:not-allowed}
+.ghost{border:0;background:transparent;color:var(--muted);padding:8px 0;margin-top:4px;font-size:14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px}
+.row span:first-child{color:var(--muted)}
+.hr{border-top:1px solid var(--line);margin:8px 0}
+.okmark{width:52px;height:52px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-size:28px;margin:0 auto 10px}
+.center{text-align:center}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.lnk{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.contact{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;margin:6px 0}
+.tg{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;text-decoration:none}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== Настройки (меняются под каждого клиента) ===== */
+const SB_URL = "https://guppjjorcfzlktxsuaga.supabase.co";
+const SB_KEY = "sb_publishable_oSNeLf8keNk3F0zYdk9m9Q_KVKH-EeU"; // публичный ключ, секретные сюда не класть
+const SLUG   = "podo";            // какой салон показывать
+const TZ_OFF = 5 * 3600 * 1000;   // Ташкент = UTC+5, без перехода на летнее время
+const TG_USERNAME = "di_podolog";   // Telegram мастера БЕЗ @ (например: podo_master)
+const MAP_URL = "https://yandex.uz/maps/?text=Ташкент,+ул.+Хамида+Алимджана,+5";
+const DEFAULT_WEEKLY_OFF = [5];   // если в базе нет настройки: 0=Вс, 1=Пн ... 5=Пт, 6=Сб
+
+/* ===== Тексты ===== */
+const T = {
+  ru:{tag:"Запись онлайн",s1:"Выберите услугу",s3:"Дата и время",s4:"Ваши данные",
+    addr:"Ташкент, ул. Хамида Алимджана, 5",tel:"+998 88 780 05 71",hours:"Ежедневно 10:00–17:00, пятница — выходной",
+    tgBtn:"Написать в Telegram",off:"Вых",
+    min:"мин",sum:"сум",back:"Назад",name:"Имя",phone:"Телефон",next:"Далее",noSlots:"На этот день свободных окон нет. Выберите другой день.",today:"Сегодня",
+    hintName:"Введите имя (минимум 2 буквы)",hintPhone:"Введите номер полностью: 9 цифр после +998",
+    paying:"Обработка…",
+    doneT:"Вы записаны",again:"Записать ещё",
+    service:"Услуга",when:"Когда",
+    from:"от",consent:"Нажимая «Записаться», вы соглашаетесь на обработку имени и телефона для записи.",book:"Записаться",payAtSalon:"Оплата в салоне",loading:"Загрузка…",loadErr:"Не удалось загрузить данные. Проверьте интернет и обновите страницу.",retry:"Обновить",
+    e_slot_taken:"Это время только что заняли. Выберите другое.",
+    e_bad_contact:"Проверьте имя и телефон.",
+    e_time_in_past:"Это время уже прошло. Выберите другое.",
+    e_outside_hours:"Это время вне часов работы. Выберите другое.",
+    e_other:"Не удалось записаться. Попробуйте ещё раз или выберите другое время."},
+  uz:{tag:"Onlayn yozilish",s1:"Xizmatni tanlang",s3:"Sana va vaqt",s4:"Ma'lumotlaringiz",
+    addr:"Toshkent, Hamid Olimjon ko'chasi, 5",tel:"+998 88 780 05 71",hours:"Har kuni 10:00–17:00, juma — dam olish kuni",
+    tgBtn:"Telegramda yozish",off:"Dam olish",
+    min:"daq",sum:"so'm",back:"Orqaga",name:"Ism",phone:"Telefon",next:"Davom etish",noSlots:"Bu kunga bo'sh vaqt yo'q. Boshqa kunni tanlang.",today:"Bugun",
+    hintName:"Ismingizni kiriting (kamida 2 harf)",hintPhone:"Raqamni to'liq kiriting: +998 dan keyin 9 ta raqam",
+    paying:"Ishlanmoqda…",
+    doneT:"Siz yozildingiz",again:"Yana yozilish",
+    service:"Xizmat",when:"Qachon",
+    from:"dan",consent:"«Yozilish» tugmasini bosib, siz yozilish uchun ism va telefoningizni qayta ishlashga rozilik bildirasiz.",book:"Yozilish",payAtSalon:"To'lov salonda",loading:"Yuklanmoqda…",loadErr:"Ma'lumotlarni yuklab bo'lmadi. Internetni tekshirib, sahifani yangilang.",retry:"Yangilash",
+    e_slot_taken:"Bu vaqt hozirgina band qilindi. Boshqasini tanlang.",
+    e_bad_contact:"Ism va telefonni tekshiring.",
+    e_time_in_past:"Bu vaqt o'tib ketgan. Boshqasini tanlang.",
+    e_outside_hours:"Bu vaqt ish soatlaridan tashqarida. Boshqasini tanlang.",
+    e_other:"Yozilib bo'lmadi. Qayta urinib ko'ring yoki boshqa vaqtni tanlang."}
+};
+
+/* ===== Данные и состояние ===== */
+let CAT = {salon:null, masters:[], services:[], links:[]};
+let BUSY = [];
+let lang="ru", step=1, paying=false, loadState="loading", bookErr="";
+let nmTouched=false, phTouched=false;
+let DAYS=[];
+// step: 1 — услуга, 3 — дата и время, 4 — данные + подтверждение, 6 — «Вы записаны»
+let S={svc:null,master:null,date:null,time:null,name:"",phone:"+998",method:null};
+
+const srcParam=(new URLSearchParams(location.search).get("src")||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,30)||null;
+
+const t=k=>T[lang][k];
+const loc=()=>lang==="ru"?"ru-RU":"uz-UZ";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toLocaleString("ru-RU").replace(/\u00a0/g," ")+" "+t("sum");
+const hh=h=>String(h).padStart(2,"0")+":00";
+const svcName=s=>lang==="ru"?s.name_ru:s.name_uz;
+const svcById=id=>CAT.services.find(s=>s.id===id);
+const priceText=s=>s.price_is_from?(lang==="ru"?t("from")+" "+fmt(s.price):fmt(s.price)+" "+t("from")):fmt(s.price);
+
+/* ===== Телефон: маска +998 (90) 123-45-67 ===== */
+// достаём только цифры после +998 (максимум 9)
+function subscriber(raw){
+  let d=String(raw).replace(/\D/g,"");
+  if(d.startsWith("998")) d=d.slice(3);
+  else if(d.length<=2 && "998".startsWith(d)) d="";
+  return d.slice(0,9);
+}
+function buildPhone(d){
+  let out="+998";
+  if(d.length>0) out+=" ("+d.slice(0,2);
+  if(d.length>=2) out+=")";
+  if(d.length>2) out+=" "+d.slice(2,5);
+  if(d.length>5) out+="-"+d.slice(5,7);
+  if(d.length>7) out+="-"+d.slice(7,9);
+  return out;
+}
+// в базу уходит в привычном виде: +998 90 123 45 67
+function phoneDb(){
+  const d=subscriber(S.phone);
+  return "+998 "+d.slice(0,2)+" "+d.slice(2,5)+" "+d.slice(5,7)+" "+d.slice(7,9);
+}
+function formProblem(){
+  if(S.name.trim().length<2) return "name";
+  if(subscriber(S.phone).length<9) return "phone";
+  return null;
+}
+// обновляем кнопку и подсказку без перерисовки (чтобы не терять фокус в полях)
+function refreshForm(){
+  const p=formProblem();
+  const btn=document.getElementById("bk"); if(btn) btn.disabled=!!p||paying;
+  const hint=document.getElementById("hint");
+  if(hint){
+    hint.textContent=p?t(p==="name"?"hintName":"hintPhone"):"";
+    const touched=p==="name"?nmTouched:phTouched;
+    hint.className="hint"+(p&&touched?" bad":"");
+  }
+  const nm=document.getElementById("nm"); if(nm) nm.classList.toggle("bad",nmTouched&&S.name.trim().length<2);
+  const ph=document.getElementById("ph"); if(ph) ph.classList.toggle("bad",phTouched&&subscriber(S.phone).length<9);
+}
+
+/* ===== Работа с базой ===== */
+async function api(path,opts={}){
+  const r=await fetch(SB_URL+"/rest/v1/"+path,{...opts,headers:{apikey:SB_KEY,"Content-Type":"application/json",...(opts.headers||{})}});
+  const text=await r.text(); let data=null;
+  try{data=text?JSON.parse(text):null}catch(e){}
+  if(!r.ok) throw new Error((data&&data.message)||("http_"+r.status));
+  return data;
+}
+async function loadCatalog(){
+  const salons=await api("salons?slug=eq."+encodeURIComponent(SLUG)+"&select=*");
+  if(!salons.length) throw new Error("salon_not_found");
+  CAT.salon=salons[0];
+  const sid=CAT.salon.id;
+  const [masters,services,links]=await Promise.all([
+    api("masters?salon_id=eq."+sid+"&select=*"),
+    api("services?salon_id=eq."+sid+"&select=*&order=price.asc"),
+    api("service_masters?select=*")
+  ]);
+  CAT.masters=masters; CAT.services=services;
+  const ids=new Set(services.map(s=>s.id));
+  CAT.links=links.filter(l=>ids.has(l.service_id));
+}
+async function loadBusy(){
+  const rows=await api("rpc/get_busy",{method:"POST",body:JSON.stringify({p_slug:SLUG})});
+  BUSY=rows.map(r=>({master:r.master_id,start:Date.parse(r.start_at),end:Date.parse(r.end_at)}));
+}
+function mastersFor(svcId){
+  const ids=CAT.links.filter(l=>l.service_id===svcId).map(l=>l.master_id);
+  return CAT.masters.filter(m=>ids.includes(m.id));
+}
+// Автовыбор мастера: среди тех, кто делает услугу, берём у кого раньше освобождается нужный день
+function pickMaster(svcId,key,svc){
+  const ms=mastersFor(svcId);
+  if(!ms.length) return null;
+  let best=null,bestFirst=Infinity;
+  for(const m of ms){
+    const free=freeStarts(m.id,key,svc);
+    if(free.length && free[0]<bestFirst){bestFirst=free[0];best=m.id;}
+  }
+  return best||ms[0].id;
+}
+
+/* ===== Дни и время (по Ташкенту) ===== */
+function weeklyOff(){
+  const w=CAT.salon&&CAT.salon.weekly_off;
+  return Array.isArray(w)?w:DEFAULT_WEEKLY_OFF;
+}
+function isOff(key){ return weeklyOff().includes(new Date(key+"T00:00:00Z").getUTCDay()); }
+function firstOpenKey(){ const o=DAYS.find(x=>!isOff(x.key)); return (o||DAYS[0]).key; }
+function makeDays(){
+  const n=new Date(Date.now()+TZ_OFF);
+  return [...Array(7)].map((_,i)=>{
+    const d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+i));
+    return {key:d.toISOString().slice(0,10),d};
+  });
+}
+const slotMs=(key,h)=>Date.parse(key+"T"+String(h).padStart(2,"0")+":00:00+05:00");
+function freeStarts(masterId,key,svc){
+  if(isOff(key)) return [];
+  const out=[], open=CAT.salon.open_hour, close=CAT.salon.close_hour;
+  for(let h=open; h*60+svc.duration_min<=close*60; h++){
+    const start=slotMs(key,h);
+    if(start<=Date.now()) continue;
+    const end=start+svc.duration_min*60000;
+    if(BUSY.some(b=>b.master===masterId&&start<b.end&&end>b.start)) continue;
+    out.push(h);
+  }
+  return out;
+}
+function dateText(key,h){
+  const [y,m,d]=key.split("-").map(Number);
+  const dt=new Date(Date.UTC(y,m-1,d));
+  return dt.toLocaleDateString(loc(),{day:"numeric",month:"long",timeZone:"UTC"})+", "+hh(h);
+}
+const dayLabel=(o,i)=>i===0?t("today"):o.d.toLocaleDateString(loc(),{weekday:"short",timeZone:"UTC"});
+
+/* ===== Экраны ===== */
+function header(){
+  const name=CAT.salon?esc(CAT.salon.name):"Podo.Pro";
+  return `<div class="top"><div class="brand">${name}<small>${t("tag")}</small></div>
+  <button class="lang" data-a="lang">${lang==="ru"?"O'zbekcha":"Русский"}</button></div>`;
+}
+const dots=()=>`<div class="dots">${[1,2,3,4].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("")}</div>`;
+const backBtn=()=>`<button class="ghost" data-a="back">← ${t("back")}</button>`;
+const banner=()=>bookErr?`<div class="banner">${esc(T[lang]["e_"+bookErr]||t("e_other"))}</div>`:"";
+
+function client(){
+  if(step===6) return done();
+  let h=dots()+banner();
+  if(step===1){
+    h+=`<div class="card"><h2>${t("s1")}</h2>`+CAT.services.map(s=>`<button class="opt" data-a="svc" data-v="${s.id}"><span>${esc(svcName(s))}<span class="sub">${s.duration_min} ${t("min")}</span></span><span class="price">${priceText(s)}</span></button>`).join("")+`</div>`;
+  }
+  if(step===3){
+    const svc=svcById(S.svc);
+    S.master=pickMaster(S.svc,S.date,svc);
+    const slots=S.master?freeStarts(S.master,S.date,svc):[];
+    if(S.time!==null && !slots.includes(S.time)) S.time=null;
+    h+=`<div class="card"><h2>${t("s3")}</h2><div class="days">`+DAYS.map((o,i)=>{
+      const off=isOff(o.key);
+      return `<button class="day ${S.date===o.key?"sel":""} ${off?"off":""}" ${off?'disabled aria-disabled="true"':""} data-a="day" data-v="${o.key}">${dayLabel(o,i)}<b>${o.d.getUTCDate()}</b>${off?`<small>${t("off")}</small>`:""}</button>`;
+    }).join("")+`</div>`+
+    (slots.length?`<div class="slots">${slots.map(x=>`<button class="slot ${S.time===x?"sel":""}" data-a="slot" data-v="${x}">${hh(x)}</button>`).join("")}</div>`:`<p class="muted">${t("noSlots")}</p>`)+
+    `<button class="primary" data-a="next3" ${S.time===null?"disabled":""}>${t("next")}</button></div>`+backBtn();
+  }
+  if(step===4){
+    const svc=svcById(S.svc);
+    h+=`<div class="card"><h2>${t("s4")}</h2>
+    <label for="nm">${t("name")}</label><input id="nm" autocomplete="name" value="${esc(S.name)}">
+    <label for="ph">${t("phone")}</label><input id="ph" type="tel" inputmode="numeric" autocomplete="tel" placeholder="+998 (90) 123-45-67" value="${esc(S.phone)}">
+    <div class="hint" id="hint"></div></div>
+    <div class="card">
+      <div class="row"><span>${t("service")}</span><span>${esc(svcName(svc))}</span></div>
+      <div class="row"><span>${t("when")}</span><span>${dateText(S.date,S.time)}</span></div>
+      <div class="hr"></div>
+      <div class="row"><span>${t("payAtSalon")}</span><b>${priceText(svc)}</b></div>
+      <button id="bk" class="primary" data-a="pay" data-v="cash" disabled>${paying?t("paying"):t("book")}</button>
+      <div class="note">${t("consent")}</div>
+    </div>`+backBtn();
+  }
+  return h;
+}
+
+function done(){
+  const svc=svcById(S.svc);
+  return `<div class="card center"><div class="okmark">✓</div><h2>${t("doneT")}</h2></div>
+  <div class="card">
+    <div class="row"><span>${t("service")}</span><span>${esc(svcName(svc))}</span></div>
+    <div class="row"><span>${t("when")}</span><span>${dateText(S.date,S.time)}</span></div>
+    <div class="hr"></div>
+    <div class="row"><span>${t("payAtSalon")}</span><b>${priceText(svc)}</b></div>
+  </div>
+  <button class="primary" data-a="again">${t("again")}</button>`;
+}
+
+function footer(){
+  const tel=t("tel");
+  return `<div class="card center">
+  <div class="muted"><a class="lnk" href="${esc(MAP_URL)}" target="_blank" rel="noopener">${esc(t("addr"))}</a></div>
+  <div class="contact">
+    <a class="lnk muted" href="tel:${esc(tel.replace(/\s/g,""))}">${esc(tel)}</a>
+    <a class="tg" href="https://t.me/${esc(TG_USERNAME)}" target="_blank" rel="noopener">${esc(t("tgBtn"))}</a>
+  </div>
+  <div class="muted">${esc(t("hours"))}</div></div>`;
+}
+function render(){
+  let body;
+  if(loadState==="loading") body=`<div class="card"><p class="muted">${t("loading")}</p></div>`;
+  else if(loadState==="error") body=`<div class="card"><p class="muted">${t("loadErr")}</p><button class="primary" data-a="reload">${t("retry")}</button></div>`;
+  else body=client()+footer();
+  document.getElementById("app").innerHTML=header()+body;
+  if(loadState==="ready" && step===4) refreshForm();
+}
+
+/* ===== Запись ===== */
+async function submit(method){
+  if(formProblem()){ nmTouched=true; phTouched=true; refreshForm(); return; }
+  const svc=svcById(S.svc);
+  if(!S.master){ S.master=pickMaster(S.svc,S.date,svc); }
+  if(!S.master){ bookErr="other"; render(); return; }
+  paying=true; bookErr=""; render();
+  try{
+    await api("rpc/create_booking",{method:"POST",body:JSON.stringify({
+      p_slug:SLUG, p_service_id:svc.id, p_master_id:S.master,
+      p_start_at:new Date(slotMs(S.date,S.time)).toISOString(),
+      p_name:S.name.trim(), p_phone:phoneDb(),
+      p_deposit:0, p_source:srcParam
+    })});
+    S.method=method;
+    try{await loadBusy();}catch(e){}
+    paying=false; step=6; render();
+  }catch(e){
+    paying=false; bookErr=e.message;
+    try{await loadBusy();}catch(x){}
+    if(e.message==="slot_taken"||e.message==="time_in_past"||e.message==="outside_hours"){S.time=null;S.master=null;step=3;}
+    else if(e.message==="bad_contact"){step=4;}
+    render();
+  }
+}
+
+/* ===== События ===== */
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-a]"); if(!el||el.disabled) return;
+  const a=el.dataset.a, v=el.dataset.v;
+  if(a==="lang"){lang=lang==="ru"?"uz":"ru";}
+  else if(a==="reload"){init();return;}
+  else if(a==="svc"){
+    bookErr=""; S.svc=v; S.master=null; S.date=firstOpenKey(); S.time=null; step=3;
+  }
+  else if(a==="day"){ if(isOff(v)) return; S.date=v;S.time=null;}
+  else if(a==="slot"){S.time=Number(v);}
+  else if(a==="next3"){step=4;nmTouched=false;phTouched=false;}
+  else if(a==="back"){
+    bookErr=""; step=(step===4)?3:1;}
+  else if(a==="pay"){submit(v);return;}
+  else if(a==="again"){S={svc:null,master:null,date:null,time:null,name:"",phone:"+998",method:null};step=1;bookErr="";nmTouched=false;phTouched=false;}
+  render();
+});
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.id==="nm"){
+    S.name=el.value; nmTouched=true; refreshForm();
+  }
+  if(el.id==="ph"){
+    let d=subscriber(el.value);
+    const old=subscriber(S.phone);
+    // стирание «,)», «-» и пробелов не должно «залипать» — в этом случае убираем последнюю цифру
+    if((e.inputType||"").startsWith("delete") && d.length===old.length) d=d.slice(0,-1);
+    S.phone=buildPhone(d);
+    el.value=S.phone;
+    try{el.setSelectionRange(S.phone.length,S.phone.length);}catch(x){}
+    phTouched=true; refreshForm();
+  }
+});
+
+async function init(){
+  loadState="loading"; render();
+  try{
+    DAYS=makeDays();
+    await loadCatalog();
+    await loadBusy();
+    loadState="ready";
+  }catch(e){
+    console.error(e);
+    loadState="error";
+  }
+  render();
+}
+init();
+</script>
+</body>
+</html>

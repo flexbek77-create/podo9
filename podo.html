@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podo.Pro — панель владельца</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#edf1ec; --card:#ffffff; --ink:#1d2a22; --muted:#66756b; --line:#d6ded7;
+  --accent:#2f6b4a; --accent-ink:#ffffff; --ok:#1f7a5c; --ok-bg:#dff3ea;
+  --warn:#a8285a; --warn-bg:#fbe9f0; --chip:#f2f6f2;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121a15; --card:#1a251e; --ink:#eaf1ec; --muted:#9bada1; --line:#2b3a31;
+    --accent:#6fcf9b; --accent-ink:#0d1a12; --ok:#5fd0a5; --ok-bg:#16392d;
+    --warn:#ff8fb3; --warn-bg:#3a1b27; --chip:#223028;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+#app{max-width:640px;margin:0 auto;padding:14px 14px 60px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:700}
+.brand small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 12px}
+h3{font-size:14px;margin:0 0 8px;color:var(--muted)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}
+.primary{width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-weight:700;margin-top:10px}
+.primary[disabled]{opacity:.55}
+.secondary{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-weight:600;width:100%;margin-top:8px}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;font-size:13px;text-decoration:none;display:inline-block}
+.err{color:var(--warn);font-size:13px;margin-top:8px}
+.ok-msg{color:var(--ok);font-size:13px;margin-top:8px}
+.tabs{display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px;margin-bottom:14px;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:9px 10px;border-radius:9px;font-weight:600;color:var(--muted);white-space:nowrap;font-size:13px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.periods{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.periods button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:13px}
+.periods button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.wdays{display:flex;gap:6px}
+.wdays button{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 0;font-size:13px;font-weight:600}
+.wdays button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:19px}
+.stat span{font-size:12px;color:var(--muted)}
+.svcrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.svcrow:first-of-type{border-top:0}
+.bk{border-top:1px solid var(--line);padding:11px 0}
+.bk:first-of-type{border-top:0}
+.bk .when{font-weight:700;font-size:15px}
+.bk .what{font-size:14px;color:var(--muted);margin-top:2px}
+.bk .who{font-size:14px;margin-top:4px}
+.bk .who a{color:var(--accent);text-decoration:none;font-weight:600}
+.bk .reason{font-size:12px;color:var(--muted);margin-top:4px;font-style:italic}
+.badges{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.badge{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;color:var(--muted)}
+.badge.on.attended{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.badge.on.no_show{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.badge.on.cancelled{background:var(--chip);color:var(--muted);border-color:var(--line)}
+.muted{color:var(--muted);font-size:14px}
+.dayNav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dayNav button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-weight:700}
+.dayNav .lbl{font-weight:700;font-size:15px}
+.svcEdit{border-top:1px solid var(--line);padding:12px 0}
+.svcEdit:first-of-type{border-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin:6px 0 0}
+.chk input{width:auto}
+.row-actions{display:flex;gap:8px;margin-top:8px}
+.row-actions button{flex:1}
+.small{font-size:12px;color:var(--muted)}
+.client{border-top:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.client:first-of-type{border-top:0}
+.client .name{font-weight:600}
+.client .meta{font-size:12px;color:var(--muted)}
+.tag{font-size:11px;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:2px 6px;margin-left:6px}
+@media print{
+  .tabs,.periods,.secondary,.ghost,.primary,.badges,input,select,.dayNav button{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:1px solid #000;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== Подключение к базе ===== */
+const SB_URL = "https://guppjjorcfzlktxsuaga.supabase.co";
+const SB_KEY = "sb_publishable_oSNeLf8keNk3F0zYdk9m9Q_KVKH-EeU";
+const SLUG   = "podo";
+const TZ_OFF = 5 * 3600 * 1000; // Ташкент = UTC+5
+const SUPPORT_TG = "username";  // Telegram поддержки БЕЗ @ (для кнопки в «Настройках»)
+const EXP_CATS = ["Материалы","Аренда","Реклама","Прочее"];
+const WDAYS = [[1,"Пн"],[2,"Вт"],[3,"Ср"],[4,"Чт"],[5,"Пт"],[6,"Сб"],[0,"Вс"]]; // 0 = воскресенье, как в JS
+const DEFAULT_WEEKLY_OFF = [5]; // по умолчанию выходной — пятница
+
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+const pad=n=>String(n).padStart(2,"0");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("ru-RU").replace(/\u00a0/g," ")+" сум";
+
+let session=null, salon=null;
+let tab="today", dayOffset=0;
+let bookings=[], loading=false, actionErr="";
+let period="month", reportBookings=[];
+let expenses=[], expErr="", expForm=null;
+let catalog={masters:[],services:[],links:[]}, catalogErr="";
+let clientsRaw=[], clientsLoaded=false, clientSearch="";
+let timeOff=[];
+let authErr="", pwMsg="", pwErr="";
+let addForm=null; // {date,serviceId,time,slots,name,phone}
+let offForm=null; // {date,allDay,fromH,toH,reason}
+
+/* ===== Время (всё через Date.UTC — он сам переносит 31 ноября на 1 декабря и т.д.) ===== */
+// миллисекунды момента «y-m-d h:mi по Ташкенту». m — месяц с нуля, d может выходить за границы месяца
+const msLocal=(y,m,d,h=0,mi=0)=>Date.UTC(y,m,d,h,mi,0)-TZ_OFF;
+const isoLocal=(y,m,d,h=0,mi=0)=>new Date(msLocal(y,m,d,h,mi)).toISOString();
+const parseKey=k=>{const [y,m,d]=k.split("-").map(Number);return [y,m-1,d];};
+function nowLocal(){ return new Date(Date.now()+TZ_OFF); }
+function dayKeyOffset(off){
+  const n=nowLocal();
+  const d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+off));
+  return {y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate(),
+          key:d.toISOString().slice(0,10),
+          label:d.toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})};
+}
+function fmtWhen(iso){
+  const d=new Date(Date.parse(iso)+TZ_OFF);
+  return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"})+", "+pad(d.getUTCHours())+":"+pad(d.getUTCMinutes());
+}
+function fmtDay(iso){
+  const d=new Date(Date.parse(iso)+TZ_OFF);
+  return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"});
+}
+function fmtTime(iso){
+  const d=new Date(Date.parse(iso)+TZ_OFF);
+  return pad(d.getUTCHours())+":"+pad(d.getUTCMinutes());
+}
+// диапазон [от; до) — «до» это 00:00 следующего дня, так что последняя секунда дня не теряется
+function periodRange(p){
+  const n=nowLocal(), y=n.getUTCFullYear(), m=n.getUTCMonth(), d=n.getUTCDate();
+  if(p==="today") return [isoLocal(y,m,d), isoLocal(y,m,d+1)];
+  if(p==="week") return [new Date(Date.now()-7*86400000).toISOString(), new Date(Date.now()+86400000).toISOString()];
+  if(p==="month") return [isoLocal(y,m,1), isoLocal(y,m+1,1)];
+  return [isoLocal(2020,0,1), isoLocal(y,m+1,1)];
+}
+
+/* ===== Мастер «под капотом» (бизнес одиночный) ===== */
+function firstMasterId(){ return catalog.masters.length?catalog.masters[0].id:null; }
+
+/* ===== Регулярный выходной ===== */
+function weeklyOff(){
+  const w=salon&&salon.weekly_off;
+  return Array.isArray(w)?w:DEFAULT_WEEKLY_OFF;
+}
+async function toggleWeekday(n){
+  catalogErr="";
+  const cur=weeklyOff();
+  const next=cur.includes(n)?cur.filter(x=>x!==n):[...cur,n].sort();
+  const {data,error} = await sb.from("salons").update({weekly_off:next}).eq("id",salon.id).select();
+  if(error||!data||!data.length){
+    const msg=error?error.message:"";
+    catalogErr = /weekly_off/.test(msg)
+      ? "В базе ещё нет настройки выходных. Выполните SQL-шаг из инструкции."
+      : (error?msg:"Нет прав на изменение настроек. Выполните SQL-шаг из инструкции.");
+    render(); return;
+  }
+  salon=data[0]; render();
+}
+
+/* ===== Загрузка записей на день ===== */
+async function loadDay(){
+  loading=true; actionErr=""; render();
+  const dk=dayKeyOffset(dayOffset);
+  const from=isoLocal(dk.y,dk.m,dk.d), to=isoLocal(dk.y,dk.m,dk.d+1);
+  const {data,error} = await sb.from("bookings")
+    .select("*,services(name_ru)")
+    .gte("start_at",from).lt("start_at",to)
+    .order("start_at",{ascending:true});
+  loading=false;
+  if(error){ actionErr=error.message; bookings=[]; } else bookings=data||[];
+  render();
+}
+
+/* ===== Отчёт + расходы ===== */
+async function loadReport(){
+  loading=true; actionErr=""; render();
+  const [from,to]=periodRange(period);
+  const [b,e] = await Promise.all([
+    sb.from("bookings").select("*,services(name_ru)")
+      .gte("start_at",from).lt("start_at",to).order("start_at",{ascending:false}),
+    sb.from("expenses").select("*").eq("salon_id",salon.id)
+      .gte("spent_at",from).lt("spent_at",to).order("spent_at",{ascending:false})
+  ]);
+  loading=false;
+  if(b.error){ actionErr=b.error.message; reportBookings=[]; } else reportBookings=b.data||[];
+  if(e.error){ expErr="Расходы недоступны: "+e.error.message; expenses=[]; } else { expErr=""; expenses=e.data||[]; }
+  render();
+}
+function reportStats(){
+  const attended = reportBookings.filter(b=>b.status==="attended");
+  const revenue = attended.reduce((s,b)=>s+Number(b.price||0),0);
+  const noShow = reportBookings.filter(b=>b.status==="no_show").length;
+  const cancelled = reportBookings.filter(b=>b.status==="cancelled").length;
+  const expSum = expenses.reduce((s,x)=>s+Number(x.amount||0),0);
+  const byService={};
+  for(const b of attended){
+    const sn=b.services?b.services.name_ru:"—";
+    byService[sn]=byService[sn]||{count:0,sum:0}; byService[sn].count++; byService[sn].sum+=Number(b.price||0);
+  }
+  return {
+    revenue, expSum, net:revenue-expSum,
+    attendedCount:attended.length, noShow, cancelled, total:reportBookings.length,
+    avgCheck: attended.length? Math.round(revenue/attended.length/1000)*1000 : 0,
+    topServices: Object.entries(byService).sort((a,b)=>b[1].sum-a[1].sum)
+  };
+}
+async function addExpense(){
+  const f=expForm;
+  const amount=Number(f.amount);
+  if(!amount||amount<=0){ expErr="Введите сумму расхода."; render(); return; }
+  expErr="";
+  const {error} = await sb.from("expenses").insert({
+    salon_id:salon.id, amount, category:f.category,
+    comment:(f.comment||"").trim()||null, spent_at:new Date().toISOString()
+  });
+  if(error){ expErr=error.message; render(); return; }
+  expForm=null; await loadReport();
+}
+async function deleteExpense(id){
+  if(!confirm("Удалить этот расход?")) return;
+  const {error} = await sb.from("expenses").delete().eq("id",id);
+  if(error){ expErr=error.message; render(); return; }
+  await loadReport();
+}
+
+/* ===== Статус / причина ===== */
+async function setStatus(id,status){
+  actionErr="";
+  let reason=null;
+  if(status==="no_show"||status==="cancelled"){
+    reason = window.prompt(status==="no_show"?"Причина неявки (необязательно):":"Причина отмены (необязательно):","");
+    if(reason===null) return; // нажал "отмена" в окне — ничего не меняем
+  }
+  const {error} = await sb.from("bookings").update({status, cancel_reason: reason||null}).eq("id",id);
+  if(error){ actionErr=error.message; render(); return; }
+  if(tab==="today") loadDay(); else if(tab==="report") loadReport();
+}
+
+/* ===== Каталог (услуги) ===== */
+async function loadCatalog(){
+  catalogErr="";
+  const [m,s,l] = await Promise.all([
+    sb.from("masters").select("*").eq("salon_id",salon.id).order("name"),
+    sb.from("services").select("*").eq("salon_id",salon.id).order("price"),
+    sb.from("service_masters").select("*")
+  ]);
+  if(m.error||s.error||l.error){ catalogErr=(m.error||s.error||l.error).message; render(); return; }
+  catalog.masters=m.data||[]; catalog.services=s.data||[];
+  const ids=new Set(catalog.services.map(x=>x.id));
+  catalog.links=(l.data||[]).filter(x=>ids.has(x.service_id));
+  render();
+}
+async function saveService(id, name_ru, name_uz, price, duration_min, price_is_from){
+  catalogErr="";
+  const {error} = await sb.from("services").update({
+    name_ru, name_uz, price:Number(price), duration_min:Number(duration_min), price_is_from
+  }).eq("id",id);
+  if(error){ catalogErr=error.message; render(); return; }
+  await loadCatalog();
+}
+async function deleteService(id){
+  if(!confirm("Удалить услугу? Прошлые записи по ней останутся в истории.")) return;
+  const {error} = await sb.from("services").delete().eq("id",id);
+  if(error){ catalogErr=error.message; render(); return; }
+  await loadCatalog();
+}
+async function addService(name_ru,name_uz,price,duration_min){
+  if(!name_ru.trim()||!price||!duration_min){ catalogErr="Заполните название, цену и длительность."; render(); return; }
+  const {data,error} = await sb.from("services").insert({
+    salon_id:salon.id, name_ru:name_ru.trim(), name_uz:(name_uz||name_ru).trim(),
+    price:Number(price), duration_min:Number(duration_min)
+  }).select().single();
+  if(error){ catalogErr=error.message; render(); return; }
+  // без мастера в интерфейсе: новую услугу автоматически привязываем к мастеру(ам) в базе,
+  // иначе клиенты не смогут на неё записаться
+  if(catalog.masters.length){
+    const links=catalog.masters.map(m=>({service_id:data.id,master_id:m.id}));
+    const r=await sb.from("service_masters").insert(links);
+    if(r.error){ catalogErr=r.error.message; render(); return; }
+  }
+  await loadCatalog();
+}
+
+/* ===== Клиенты ===== */
+async function loadClients(){
+  loading=true; actionErr=""; render();
+  const {data,error} = await sb.from("bookings")
+    .select("client_name,client_phone,start_at,status")
+    .order("start_at",{ascending:false}).limit(3000);
+  loading=false;
+  if(error){ actionErr=error.message; clientsRaw=[]; } else clientsRaw=data||[];
+  clientsLoaded=true; render();
+}
+function clientsGrouped(){
+  const map={};
+  for(const b of clientsRaw){
+    const key=b.client_phone;
+    if(!map[key]) map[key]={phone:key,name:b.client_name,visits:0,last:b.start_at};
+    map[key].visits++;
+    if(Date.parse(b.start_at)>Date.parse(map[key].last)) map[key].last=b.start_at;
+    if(Date.parse(b.start_at)>=Date.parse(map[key].last)) map[key].name=b.client_name;
+  }
+  let arr=Object.values(map);
+  const q=clientSearch.trim().toLowerCase();
+  if(q) arr=arr.filter(c=>c.name.toLowerCase().includes(q)||c.phone.replace(/\D/g,"").includes(q.replace(/\D/g,"")));
+  arr.sort((a,b)=>Date.parse(b.last)-Date.parse(a.last));
+  return arr;
+}
+
+/* ===== Закрытое время ===== */
+async function loadTimeOff(){
+  const {data,error} = await sb.from("time_off").select("*")
+    .gte("end_at", new Date().toISOString()).order("start_at");
+  if(!error) timeOff=data||[];
+  render();
+}
+// закрытие на весь день: с 00:00 до 00:00 следующего дня
+function isWholeDay(t){
+  const s=Date.parse(t.start_at)+TZ_OFF, e=Date.parse(t.end_at)+TZ_OFF;
+  return s%86400000===0 && (e-s)>=23*3600*1000;
+}
+// в списке — только разовые закрытия; старые автоматические «целые пятницы» (регулярные выходные) прячем.
+// Одинаковые записи по разным мастерам в базе показываем одной строкой.
+function timeOffGroups(){
+  const map=new Map(), wo=weeklyOff();
+  for(const t of timeOff){
+    if(isWholeDay(t) && wo.includes(new Date(Date.parse(t.start_at)+TZ_OFF).getUTCDay())) continue;
+    const k=t.start_at+"|"+t.end_at+"|"+(t.reason||"");
+    if(!map.has(k)) map.set(k,{...t,ids:[t.id]}); else map.get(k).ids.push(t.id);
+  }
+  return [...map.values()];
+}
+async function addTimeOff(){
+  const f=offForm;
+  catalogErr="";
+  if(!catalog.masters.length){ catalogErr="В базе нет ни одного мастера."; render(); return; }
+  if(!f.date){ catalogErr="Выберите дату."; render(); return; }
+  const [y,m,d]=parseKey(f.date);
+  let start,end;
+  if(f.allDay){
+    start=isoLocal(y,m,d,0); end=isoLocal(y,m,d+1,0);
+  } else {
+    const a=Number(f.fromH), b=Number(f.toH);
+    if(!(b>a)){ catalogErr="Время «До» должно быть позже времени «С»."; render(); return; }
+    start=isoLocal(y,m,d,a); end=isoLocal(y,m,d,b);
+  }
+  // закрываем время у всех мастеров в базе, чтобы клиенты точно не могли записаться
+  const rows=catalog.masters.map(ms=>({
+    salon_id:salon.id, master_id:ms.id, start_at:start, end_at:end, reason:(f.reason||"").trim()||null
+  }));
+  const {error} = await sb.from("time_off").insert(rows);
+  if(error){ catalogErr=error.message; render(); return; }
+  offForm=null; await loadTimeOff();
+}
+async function removeTimeOff(idsStr){
+  const {error} = await sb.from("time_off").delete().in("id",idsStr.split(","));
+  if(error){ catalogErr=error.message; render(); return; }
+  await loadTimeOff();
+}
+
+/* ===== Ручная запись администратором ===== */
+async function freeStartsFor(masterId,dateKey,durationMin){
+  const {data,error} = await sb.rpc("get_busy",{p_slug:SLUG});
+  if(error) return [];
+  const busy=(data||[]).filter(r=>r.master_id===masterId)
+    .map(r=>({start:Date.parse(r.start_at),end:Date.parse(r.end_at)}));
+  const [y,m,d]=parseKey(dateKey);
+  const out=[];
+  for(let h=salon.open_hour; h*60+Number(durationMin)<=salon.close_hour*60; h++){
+    const start=msLocal(y,m,d,h,0);
+    if(start<=Date.now()) continue;
+    const end=start+Number(durationMin)*60000;
+    if(busy.some(b=>start<b.end && end>b.start)) continue;
+    out.push(h);
+  }
+  return out;
+}
+async function submitManualBooking(){
+  actionErr="";
+  const f=addForm;
+  const masterId=firstMasterId();
+  if(!f.serviceId||f.time==null||!f.name||!f.phone){ actionErr="Заполните все поля."; render(); return; }
+  if(!masterId){ actionErr="В базе нет ни одного мастера."; render(); return; }
+  const [y,m,d]=parseKey(f.date);
+  const {error} = await sb.rpc("create_booking",{
+    p_slug:SLUG, p_service_id:f.serviceId, p_master_id:masterId,
+    p_start_at:isoLocal(y,m,d,f.time,0),
+    p_name:f.name.trim(), p_phone:f.phone.trim(), p_deposit:0, p_source:"admin"
+  });
+  if(error){ actionErr=translateErr(error.message); render(); return; }
+  addForm=null;
+  if(tab==="today") loadDay();
+}
+function translateErr(m){
+  const map={
+    slot_taken:"Это время уже занято.", bad_contact:"Проверьте имя и телефон.",
+    time_in_past:"Это время уже прошло.", outside_hours:"Вне часов работы.",
+    master_not_for_service:"Услуга не привязана к мастеру в базе."
+  };
+  return map[m]||m;
+}
+
+/* ===== Пароль ===== */
+async function changePassword(newPass){
+  pwErr=""; pwMsg="";
+  if(newPass.length<6){ pwErr="Пароль должен быть не короче 6 символов."; render(); return; }
+  const {error} = await sb.auth.updateUser({password:newPass});
+  if(error){ pwErr=error.message; render(); return; }
+  pwMsg="Пароль изменён."; render();
+}
+
+/* ===== Рендер ===== */
+function header(){
+  return `<div class="top"><div class="brand">${salon?esc(salon.name):"Podo.Pro"}<small>Панель владельца</small></div>
+  <button class="ghost" data-a="logout">Выйти</button></div>
+  <div class="tabs">
+    <button data-a="tab" data-v="today" class="${tab==="today"?"on":""}">День</button>
+    <button data-a="tab" data-v="report" class="${tab==="report"?"on":""}">Отчёт</button>
+    <button data-a="tab" data-v="clients" class="${tab==="clients"?"on":""}">Клиенты</button>
+    <button data-a="tab" data-v="catalog" class="${tab==="catalog"?"on":""}">Каталог</button>
+    <button data-a="tab" data-v="timeoff" class="${tab==="timeoff"?"on":""}">Выходные</button>
+    <button data-a="tab" data-v="settings" class="${tab==="settings"?"on":""}">Настройки</button>
+  </div>`;
+}
+
+function bookingRow(b){
+  const svc=b.services?b.services.name_ru:"—";
+  return `<div class="bk">
+    <div class="when">${fmtTime(b.start_at)} <span class="small">${fmtWhen(b.start_at)}</span></div>
+    <div class="what">${esc(svc)} · ${fmt(b.price)}${b.source==="admin"?' <span class="small">(вручную)</span>':''}</div>
+    <div class="who">${esc(b.client_name)} · <a href="tel:${esc(b.client_phone.replace(/\s/g,""))}">${esc(b.client_phone)}</a></div>
+    ${b.cancel_reason?`<div class="reason">Причина: ${esc(b.cancel_reason)}</div>`:""}
+    <div class="badges">
+      <button class="badge ${b.status==="attended"?"on attended":""}" data-a="st" data-id="${b.id}" data-v="attended">Пришёл</button>
+      <button class="badge ${b.status==="no_show"?"on no_show":""}" data-a="st" data-id="${b.id}" data-v="no_show">Не пришёл</button>
+      <button class="badge ${b.status==="cancelled"?"on cancelled":""}" data-a="st" data-id="${b.id}" data-v="cancelled">Отменить</button>
+    </div>
+  </div>`;
+}
+
+function addFormHtml(){
+  if(!addForm) return `<button class="secondary" data-a="openAdd">+ Добавить запись вручную</button>`;
+  const f=addForm;
+  return `<div class="card">
+    <h3>Новая запись вручную</h3>
+    <label>Услуга</label>
+    <select data-a="addSvc">
+      <option value="">— выберите —</option>
+      ${catalog.services.map(s=>`<option value="${s.id}" ${f.serviceId===s.id?"selected":""}>${esc(s.name_ru)} (${fmt(s.price)})</option>`).join("")}
+    </select>
+    ${f.serviceId?`<label>Время (${esc(f.date)})</label>
+    <select data-a="addTime">
+      <option value="">— выберите —</option>
+      ${(f.slots||[]).map(h=>`<option value="${h}" ${f.time===h?"selected":""}>${pad(h)}:00</option>`).join("")}
+    </select>
+    ${(f.slots||[]).length?"":`<div class="small" style="margin-top:6px">На этот день свободного времени нет.</div>`}`:""}
+    <label>Имя клиента</label><input data-a="addName" value="${esc(f.name||"")}">
+    <label>Телефон</label><input data-a="addPhone" value="${esc(f.phone||"+998 ")}">
+    ${actionErr?`<div class="err">${esc(actionErr)}</div>`:""}
+    <div class="row-actions">
+      <button class="secondary" data-a="cancelAdd">Отмена</button>
+      <button class="primary" style="margin-top:0" data-a="submitAdd">Записать</button>
+    </div>
+  </div>`;
+}
+
+function todayTab(){
+  const dk=dayKeyOffset(dayOffset);
+  let h=`<div class="dayNav">
+    <button data-a="day" data-v="-1">←</button>
+    <div class="lbl">${dayOffset===0?"Сегодня, ":""}${dk.label}</div>
+    <button data-a="day" data-v="1">→</button>
+  </div>`;
+  if(actionErr&&!addForm) h+=`<div class="card"><div class="err">${esc(actionErr)}</div></div>`;
+  h+=addFormHtml();
+  h+=`<div class="card"><div class="top" style="margin-bottom:8px"><h3 style="margin:0">Записи на день</h3><button class="ghost" data-a="print">Печать</button></div>`+
+    (loading?`<p class="muted">Загрузка…</p>`:
+     bookings.length?bookings.map(bookingRow).join(""):`<p class="muted">Записей на этот день нет.</p>`)+
+    `</div>`;
+  return h;
+}
+
+function expenseCard(){
+  let h=`<div class="card"><h3>Расходы за период (${expenses.length})</h3>`;
+  if(expErr) h+=`<div class="err" style="margin:0 0 8px">${esc(expErr)}</div>`;
+  if(!expForm){
+    h+=`<button class="secondary" style="margin-top:0" data-a="openExp">+ Добавить расход</button>`;
+  } else {
+    h+=`<label>Сумма (сум)</label><input type="number" inputmode="numeric" min="0" data-a="expAmount" value="${esc(expForm.amount)}">
+    <label>Категория</label>
+    <select data-a="expCat">${EXP_CATS.map(c=>`<option ${expForm.category===c?"selected":""}>${c}</option>`).join("")}</select>
+    <label>Комментарий (необязательно)</label><input data-a="expComment" value="${esc(expForm.comment)}">
+    <div class="row-actions">
+      <button class="secondary" data-a="cancelExp">Отмена</button>
+      <button class="primary" style="margin-top:8px" data-a="submitExp">Сохранить</button>
+    </div>`;
+  }
+  if(expenses.length){
+    h+=`<div style="margin-top:10px">`+expenses.map(x=>`<div class="svcrow">
+      <span>${fmtDay(x.spent_at)} · ${esc(x.category)}${x.comment?" · "+esc(x.comment):""}</span>
+      <span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><b>${fmt(x.amount)}</b><button class="ghost" data-a="delExp" data-id="${x.id}">✕</button></span>
+    </div>`).join("")+`</div>`;
+  }
+  return h+`</div>`;
+}
+
+function reportTab(){
+  const r=reportStats();
+  let h=`<div class="periods">
+    <button data-a="period" data-v="today" class="${period==="today"?"on":""}">Сегодня</button>
+    <button data-a="period" data-v="week" class="${period==="week"?"on":""}">7 дней</button>
+    <button data-a="period" data-v="month" class="${period==="month"?"on":""}">Месяц</button>
+    <button data-a="period" data-v="all" class="${period==="all"?"on":""}">Всё</button>
+  </div>`;
+  if(actionErr) h+=`<div class="card"><div class="err">${esc(actionErr)}</div></div>`;
+  h+=`<div class="stats">
+    <div class="stat"><b>${fmt(r.revenue)}</b><span>Доход (пришли)</span></div>
+    <div class="stat"><b>${fmt(r.expSum)}</b><span>Расходы</span></div>
+    <div class="stat" style="grid-column:1/-1"><b style="color:${r.net<0?"var(--warn)":"var(--ok)"}">${fmt(r.net)}</b><span>Чистая прибыль</span></div>
+    <div class="stat"><b>${fmt(r.avgCheck)}</b><span>Средний чек</span></div>
+    <div class="stat"><b>${r.attendedCount}</b><span>Пришло клиентов</span></div>
+    <div class="stat"><b>${r.noShow}</b><span>Не пришли</span></div>
+    <div class="stat"><b>${r.cancelled}</b><span>Отменено</span></div>
+  </div>`;
+  h+=expenseCard();
+  h+=`<div class="card"><h3>Популярные услуги</h3>`+
+    (r.topServices.length?r.topServices.map(([n,v])=>`<div class="svcrow"><span>${esc(n)}</span><span>${v.count} · ${fmt(v.sum)}</span></div>`).join(""):`<p class="muted">Нет данных за период.</p>`)+
+    `</div>
+  <div class="card"><h3>Все записи за период (${reportBookings.length})</h3>`+
+    (loading?`<p class="muted">Загрузка…</p>`:reportBookings.length?reportBookings.map(bookingRow).join(""):`<p class="muted">Записей нет.</p>`)+
+    `</div>`;
+  return h;
+}
+
+function clientsTab(){
+  if(!clientsLoaded||loading) return `<div class="card"><p class="muted">Загрузка…</p></div>`;
+  const all=clientsGrouped();
+  const stale=all.filter(c=>Date.now()-Date.parse(c.last) > 28*86400000);
+  let h=`<div class="card"><label>Поиск по имени или телефону</label>
+    <input id="csearch" value="${esc(clientSearch)}" placeholder="Имя или номер">
+  </div>`;
+  if(!clientSearch){
+    h+=`<div class="card"><h3>Давно не было (28+ дней), ${stale.length}</h3>`+
+      (stale.length?stale.slice(0,30).map(c=>`<div class="client"><div><div class="name">${esc(c.name)}</div><div class="meta">${esc(c.phone)} · был ${new Date(Date.parse(c.last)+TZ_OFF).toLocaleDateString("ru-RU",{timeZone:"UTC"})}</div></div><a class="ghost" href="tel:${esc(c.phone.replace(/\s/g,""))}">Позвонить</a></div>`).join(""):`<p class="muted">Таких клиентов нет.</p>`)+
+      `</div>`;
+  }
+  h+=`<div class="card"><h3>Все клиенты (${all.length})</h3>`+
+    (all.length?all.slice(0,100).map(c=>`<div class="client"><div><div class="name">${esc(c.name)}${Date.now()-Date.parse(c.last)>28*86400000?'<span class="tag">давно не было</span>':''}</div><div class="meta">${esc(c.phone)} · визитов: ${c.visits} · последний: ${new Date(Date.parse(c.last)+TZ_OFF).toLocaleDateString("ru-RU",{timeZone:"UTC"})}</div></div><a class="ghost" href="tel:${esc(c.phone.replace(/\s/g,""))}">Позвонить</a></div>`).join(""):`<p class="muted">Ничего не найдено.</p>`)+
+    `</div>`;
+  return h;
+}
+
+function catalogTab(){
+  let h="";
+  if(catalogErr) h+=`<div class="card"><div class="err">${esc(catalogErr)}</div></div>`;
+  h+=`<div class="card"><h3>Услуги (${catalog.services.length})</h3>`;
+  for(const s of catalog.services){
+    h+=`<div class="svcEdit" data-svc="${s.id}">
+      <div class="grid2">
+        <div><label>Название (рус)</label><input data-f="name_ru" value="${esc(s.name_ru)}"></div>
+        <div><label>Название (узб)</label><input data-f="name_uz" value="${esc(s.name_uz)}"></div>
+      </div>
+      <div class="grid2">
+        <div><label>Цена (сум)</label><input data-f="price" type="number" value="${s.price}"></div>
+        <div><label>Длительность (мин)</label><input data-f="duration_min" type="number" value="${s.duration_min}"></div>
+      </div>
+      <label class="chk"><input type="checkbox" data-f="price_is_from" ${s.price_is_from?"checked":""}> показывать как «от …»</label>
+      <div class="row-actions">
+        <button class="ghost" data-a="delService" data-id="${s.id}">Удалить услугу</button>
+        <button class="secondary" data-a="saveService" data-id="${s.id}">Сохранить</button>
+      </div>
+    </div>`;
+  }
+  h+=`<div class="svcEdit"><h3>Добавить услугу</h3>
+    <div class="grid2">
+      <div><label>Название (рус)</label><input id="newSvcRu"></div>
+      <div><label>Название (узб)</label><input id="newSvcUz"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Цена (сум)</label><input id="newSvcPrice" type="number"></div>
+      <div><label>Длительность (мин)</label><input id="newSvcDur" type="number"></div>
+    </div>
+    <button class="secondary" data-a="addService">Добавить услугу</button>
+  </div></div>`;
+  return h;
+}
+
+function timeoffTab(){
+  let h="";
+  if(catalogErr) h+=`<div class="card"><div class="err">${esc(catalogErr)}</div></div>`;
+  const wo=weeklyOff();
+  h+=`<div class="card"><h3>Регулярный выходной</h3>
+    <div class="wdays">${WDAYS.map(([n,l])=>`<button data-a="wd" data-v="${n}" class="${wo.includes(n)?"on":""}">${l}</button>`).join("")}</div>
+    <div class="small" style="margin-top:8px">Выбранные дни клиенты не смогут выбрать при записи.</div>
+  </div>`;
+  if(!offForm){
+    h+=`<button class="secondary" style="margin-top:0;margin-bottom:12px" data-a="openOff">+ Закрыть время</button>`;
+  } else {
+    const dk=dayKeyOffset(0);
+    h+=`<div class="card"><h3>Закрыть время</h3>
+      <label>Дата</label><input type="date" data-a="offDate" value="${esc(offForm.date||dk.key)}">
+      <label class="chk"><input type="checkbox" data-a="offAll" ${offForm.allDay?"checked":""}> Весь день</label>
+      ${offForm.allDay?"":`<div class="grid2">
+        <div><label>С часа</label><input type="number" data-a="offFrom" value="${esc(offForm.fromH)}" min="0" max="23"></div>
+        <div><label>До часа</label><input type="number" data-a="offTo" value="${esc(offForm.toH)}" min="0" max="24"></div>
+      </div>`}
+      <label>Причина (необязательно)</label><input data-a="offReason" value="${esc(offForm.reason||"")}" placeholder="Выходной / обед / отпуск">
+      <div class="row-actions">
+        <button class="secondary" data-a="cancelOff">Отмена</button>
+        <button class="primary" style="margin-top:0" data-a="submitOff">Закрыть время</button>
+      </div>
+    </div>`;
+  }
+  const groups=timeOffGroups();
+  h+=`<div class="card"><h3>Разовые закрытия времени</h3>`+
+    (groups.length?groups.map(g=>`<div class="svcrow"><span>${fmtDay(g.start_at)} · ${isWholeDay(g)?"Весь день":fmtTime(g.start_at)+" – "+fmtTime(g.end_at)}${g.reason?" · "+esc(g.reason):""}</span><button class="ghost" data-a="delOff" data-id="${g.ids.join(",")}">Удалить</button></div>`).join(""):`<p class="muted">Ничего не закрыто.</p>`)+
+    `</div>`;
+  return h;
+}
+
+function settingsTab(){
+  return `<div class="card">
+    <h3>Смена пароля</h3>
+    <label>Новый пароль (не короче 6 символов)</label>
+    <input id="newPw" type="password">
+    ${pwErr?`<div class="err">${esc(pwErr)}</div>`:""}
+    ${pwMsg?`<div class="ok-msg">${esc(pwMsg)}</div>`:""}
+    <button class="primary" data-a="setPw">Сменить пароль</button>
+  </div>
+  <div class="card">
+    <h3>Второй вход (для администратора)</h3>
+    <p class="muted">Нужен дополнительный доступ для помощника? Напишите в поддержку в Telegram, и мы подключим второй аккаунт за 5 минут.</p>
+    <a class="ghost" href="https://t.me/${esc(SUPPORT_TG)}" target="_blank" rel="noopener">Написать в поддержку</a>
+  </div>`;
+}
+
+function dashboard(){
+  let body;
+  if(tab==="today") body=todayTab();
+  else if(tab==="report") body=reportTab();
+  else if(tab==="clients") body=clientsTab();
+  else if(tab==="catalog") body=catalogTab();
+  else if(tab==="timeoff") body=timeoffTab();
+  else body=settingsTab();
+  return header()+body;
+}
+
+function loginScreen(){
+  return `<div class="top"><div class="brand">Podo.Pro<small>Панель владельца</small></div></div>
+  <div class="card">
+    <h2>Вход</h2>
+    <label for="em">E-mail</label><input id="em" type="email" autocomplete="username" value="flexsnayp@gmail.com">
+    <label for="pw">Пароль</label><input id="pw" type="password" autocomplete="current-password">
+    ${authErr?`<div class="err">${esc(authErr)}</div>`:""}
+    <button class="primary" data-a="login">Войти</button>
+  </div>`;
+}
+
+function render(){
+  document.getElementById("app").innerHTML = session ? dashboard() : loginScreen();
+}
+
+/* ===== Вход/выход ===== */
+async function login(){
+  authErr="";
+  const email=document.getElementById("em").value.trim();
+  const pass=document.getElementById("pw").value;
+  const {data,error} = await sb.auth.signInWithPassword({email,password:pass});
+  if(error){ authErr = error.message==="Invalid login credentials" ? "Неверный e-mail или пароль." : error.message; render(); return; }
+  session=data.session;
+  await afterLogin();
+}
+async function afterLogin(){
+  const {data} = await sb.from("salons").select("*").eq("slug",SLUG).limit(1);
+  salon=(data&&data[0])||null;
+  render();
+  if(salon) await loadCatalog(); // нужен для ручной записи и для скрытого мастера
+  loadDay();
+}
+async function logout(){ await sb.auth.signOut(); session=null; salon=null; render(); }
+
+/* ===== События ===== */
+document.addEventListener("click", async e=>{
+  const el=e.target.closest("[data-a]"); if(!el) return;
+  const a=el.dataset.a, v=el.dataset.v, id=el.dataset.id;
+
+  if(a==="login") return login();
+  if(a==="logout") return logout();
+  if(a==="print"){ window.print(); return; }
+
+  if(a==="tab"){
+    tab=v; actionErr=""; render();
+    if(v==="today") loadDay();
+    else if(v==="report") loadReport();
+    else if(v==="clients"){ clientsLoaded=false; loadClients(); }
+    else if(v==="catalog"){ loadCatalog(); }
+    else if(v==="timeoff"){ if(!catalog.masters.length) await loadCatalog(); loadTimeOff(); }
+    return;
+  }
+  if(a==="day"){ dayOffset+=Number(v); loadDay(); return; }
+  if(a==="period"){ period=v; loadReport(); return; }
+  if(a==="st"){ setStatus(id,v); return; }
+
+  if(a==="openAdd"){ addForm={date:dayKeyOffset(dayOffset).key, serviceId:"", time:null, slots:[], name:"", phone:"+998 "}; actionErr=""; render(); return; }
+  if(a==="cancelAdd"){ addForm=null; actionErr=""; render(); return; }
+  if(a==="submitAdd"){ submitManualBooking(); return; }
+
+  if(a==="openOff"){ offForm={date:dayKeyOffset(0).key,allDay:true,fromH:10,toH:17,reason:""}; catalogErr=""; render(); return; }
+  if(a==="cancelOff"){ offForm=null; catalogErr=""; render(); return; }
+  if(a==="submitOff"){ addTimeOff(); return; }
+  if(a==="delOff"){ removeTimeOff(id); return; }
+  if(a==="wd"){ toggleWeekday(Number(v)); return; }
+
+  if(a==="openExp"){ expForm={amount:"",category:EXP_CATS[0],comment:""}; expErr=""; render(); return; }
+  if(a==="cancelExp"){ expForm=null; expErr=""; render(); return; }
+  if(a==="submitExp"){ addExpense(); return; }
+  if(a==="delExp"){ deleteExpense(id); return; }
+
+  if(a==="addService"){
+    addService(
+      document.getElementById("newSvcRu").value,
+      document.getElementById("newSvcUz").value,
+      document.getElementById("newSvcPrice").value,
+      document.getElementById("newSvcDur").value
+    ); return;
+  }
+  if(a==="delService"){ deleteService(id); return; }
+  if(a==="saveService"){
+    const row=el.closest("[data-svc]");
+    saveService(id,
+      row.querySelector('[data-f="name_ru"]').value,
+      row.querySelector('[data-f="name_uz"]').value,
+      row.querySelector('[data-f="price"]').value,
+      row.querySelector('[data-f="duration_min"]').value,
+      row.querySelector('[data-f="price_is_from"]').checked
+    ); return;
+  }
+  if(a==="setPw"){ changePassword(document.getElementById("newPw").value); return; }
+});
+
+document.addEventListener("change", async e=>{
+  const t=e.target;
+  if(t.id==="csearch"){ clientSearch=t.value; render(); const i=document.getElementById("csearch"); if(i){i.focus(); i.setSelectionRange(i.value.length,i.value.length);} }
+  if(t.dataset.a==="addSvc" && addForm){
+    addForm.serviceId=t.value; addForm.time=null; addForm.slots=[];
+    const svc=catalog.services.find(s=>s.id===addForm.serviceId);
+    const mid=firstMasterId();
+    if(svc && mid) addForm.slots = await freeStartsFor(mid, addForm.date, svc.duration_min);
+    render();
+  }
+  if(t.dataset.a==="addTime" && addForm){ addForm.time=t.value?Number(t.value):null; }
+  if(t.dataset.a==="addName" && addForm){ addForm.name=t.value; }
+  if(t.dataset.a==="addPhone" && addForm){ addForm.phone=t.value; }
+  if(offForm){
+    if(t.dataset.a==="offDate"){ offForm.date=t.value; }
+    if(t.dataset.a==="offAll"){ offForm.allDay=t.checked; render(); }
+    if(t.dataset.a==="offFrom"){ offForm.fromH=t.value; }
+    if(t.dataset.a==="offTo"){ offForm.toH=t.value; }
+    if(t.dataset.a==="offReason"){ offForm.reason=t.value; }
+  }
+  if(expForm && t.dataset.a==="expCat"){ expForm.category=t.value; }
+});
+document.addEventListener("input", e=>{
+  const t=e.target;
+  if(addForm){
+    if(t.dataset.a==="addName"){ addForm.name=t.value; }
+    if(t.dataset.a==="addPhone"){ addForm.phone=t.value; }
+  }
+  if(offForm){
+    if(t.dataset.a==="offDate"){ offForm.date=t.value; }
+    if(t.dataset.a==="offFrom"){ offForm.fromH=t.value; }
+    if(t.dataset.a==="offTo"){ offForm.toH=t.value; }
+    if(t.dataset.a==="offReason"){ offForm.reason=t.value; }
+  }
+  if(expForm){
+    if(t.dataset.a==="expAmount"){ expForm.amount=t.value; }
+    if(t.dataset.a==="expComment"){ expForm.comment=t.value; }
+  }
+  if(t.id==="csearch"){ clientSearch=t.value; renderClientsOnly(); }
+});
+function renderClientsOnly(){
+  // лёгкий ре-рендер без потери фокуса поля поиска
+  const scroll=window.scrollY;
+  render();
+  window.scrollTo(0,scroll);
+  const i=document.getElementById("csearch");
+  if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); }
+}
+
+/* ===== Старт ===== */
+(async function init(){
+  const {data} = await sb.auth.getSession();
+  session = data.session;
+  if(session) await afterLogin(); else render();
+})();
+</script>
+</body>
+</html>
