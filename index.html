@@ -3,845 +3,363 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Podo.Pro — панель владельца</title>
-<meta name="robots" content="noindex,nofollow">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>Podo.Pro — запись</title>
 <style>
 :root{
   --bg:#edf1ec; --card:#ffffff; --ink:#1d2a22; --muted:#66756b; --line:#d6ded7;
-  --accent:#2f6b4a; --accent-ink:#ffffff; --ok:#1f7a5c; --ok-bg:#dff3ea;
-  --warn:#a8285a; --warn-bg:#fbe9f0; --chip:#f2f6f2;
+  --accent:#2f6b4a; --accent-ink:#ffffff; --ok:#1f7a5c; --ok-bg:#dff3ea; --chip:#f2f6f2; --bubble:#e9f5ff; --bubble-ink:#14304a;
+  --warn:#a8285a; --warn-bg:#fbe9f0;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#121a15; --card:#1a251e; --ink:#eaf1ec; --muted:#9bada1; --line:#2b3a31;
-    --accent:#6fcf9b; --accent-ink:#0d1a12; --ok:#5fd0a5; --ok-bg:#16392d;
-    --warn:#ff8fb3; --warn-bg:#3a1b27; --chip:#223028;
+    --accent:#6fcf9b; --accent-ink:#0d1a12; --ok:#5fd0a5; --ok-bg:#16392d; --chip:#223028; --bubble:#1d3347; --bubble-ink:#e3f1fc;
+    --warn:#ff8fb3; --warn-bg:#3a1b27;
     color-scheme: dark;
   }
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
-#app{max-width:640px;margin:0 auto;padding:14px 14px 60px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;-webkit-text-size-adjust:100%}
+#app{max-width:440px;margin:0 auto;padding:14px 14px 40px}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
-.brand{font-size:21px;font-weight:700}
-.brand small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.brand small{display:block;font-size:13px;font-weight:400;color:var(--muted);letter-spacing:0}
+.lang{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-h2{font-size:18px;margin:0 0 12px}
+h2{font-size:19px;margin:0 0 12px}
 h3{font-size:15px;margin:0 0 8px}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}
-.primary{width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px;font-weight:700;margin-top:10px}
-.primary[disabled]{opacity:.55}
-.secondary{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-weight:600;width:100%;margin-top:8px}
-.ghost{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;font-size:13px;text-decoration:none;color:inherit;white-space:nowrap}
-.err{color:var(--warn);font-size:13px;margin-top:8px}
-.ok-msg{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
-.warn-msg{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
-.tabs{display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px;margin-bottom:14px;overflow-x:auto}
-.tabs button{border:0;background:transparent;padding:9px 12px;border-radius:9px;font-weight:600;color:var(--muted);white-space:nowrap;font-size:14px;flex:1}
-.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.periods{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.periods button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:13px}
-.periods button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-.stat b{display:block;font-size:18px}
-.stat span{font-size:12px;color:var(--muted)}
-.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
-.row:first-of-type{border-top:0}
-.row.total{font-weight:700;font-size:17px}
-.good{color:var(--ok)} .bad{color:var(--warn)}
-.bk{border-top:1px solid var(--line);padding:11px 0}
-.bk:first-of-type{border-top:0}
-.bk .when{font-weight:700;font-size:15px}
-.bk .what{font-size:14px;color:var(--muted);margin-top:2px}
-.bk .who{font-size:14px;margin-top:4px}
-.bk .who a{color:var(--accent);text-decoration:none;font-weight:600}
-.bk .reason{font-size:12px;color:var(--muted);margin-top:4px;font-style:italic}
-.badges{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.badge{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;color:var(--muted)}
-.badge.on.attended{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
-.badge.on.no_show{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
-.badge.on.cancelled{background:var(--chip);color:var(--muted);border-color:var(--line)}
+.dots{display:flex;gap:6px;margin-bottom:14px}
+.dots i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 14px;margin-bottom:8px}
+.opt:active{background:var(--chip)}
+.opt[disabled]{opacity:.6}
+.opt .sub{display:block;font-size:13px;color:var(--muted)}
+.opt .price{font-weight:600;white-space:nowrap}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.day{flex:0 0 auto;min-width:62px;text-align:center;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;font-size:13px}
+.day b{display:block;font-size:17px}
+.day.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 0;font-weight:600}
+.slot.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .muted{color:var(--muted);font-size:14px}
-.small{font-size:12px;color:var(--muted)}
-.dayNav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.dayNav button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-weight:700}
-.dayNav .lbl{font-weight:700;font-size:15px}
-.svcEdit{border-top:1px solid var(--line);padding:12px 0}
-.svcEdit:first-of-type{border-top:0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 0 0;color:var(--ink)}
-.chk input{width:auto}
-.row-actions{display:flex;gap:8px;margin-top:8px}
-.row-actions button{flex:1}
-.client{border-top:1px solid var(--line);padding:11px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.client:first-of-type{border-top:0}
-.client .name{font-weight:600}
-.client .phone{font-size:17px;font-weight:700;margin-top:2px}
-.client .phone a{color:var(--accent);text-decoration:none}
-.client .meta{font-size:12px;color:var(--muted);margin-top:2px}
-.tag{font-size:11px;background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:2px 6px;margin-left:6px;font-weight:400}
-.days7{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-.days7 label{display:flex;align-items:center;gap:6px;margin:0;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font-size:14px}
-.days7 input{width:auto}
-@media print{
-  .tabs,.periods,.secondary,.ghost,.primary,.badges,input,select,.dayNav button{display:none!important}
-  body{background:#fff;color:#000}
-  .card{border:1px solid #000;break-inside:avoid}
-}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+input.bad{border-color:var(--warn)}
+.err{color:var(--warn);font-size:13px;margin-top:6px}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.primary{width:100%;border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:14px;font-weight:700;margin-top:12px}
+.primary[disabled]{opacity:.55}
+.ghost{border:0;background:transparent;color:var(--muted);padding:8px 0;margin-top:4px;font-size:14px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px}
+.row span:first-child{color:var(--muted)}
+.hr{border-top:1px solid var(--line);margin:8px 0}
+.okmark{width:52px;height:52px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font-size:28px;margin:0 auto 10px}
+.center{text-align:center}
+.bubble{background:var(--bubble);color:var(--bubble-ink);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;margin-top:8px}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-/* ===== Подключение к базе ===== */
+/* ===== Настройки подключения к базе ===== */
 const SB_URL = "https://guppjjorcfzlktxsuaga.supabase.co";
-const SB_KEY = "sb_publishable_oSNeLf8keNk3F0zYdk9m9Q_KVKH-EeU";
-const SLUG   = "podo";
-const TZ_OFF = 5 * 3600 * 1000; // Ташкент = UTC+5
+const SB_KEY = "sb_publishable_oSNeLf8keNk3F0zYdk9m9Q_KVKH-EeU"; // публичный ключ, секретные сюда не класть
+const SLUG   = "podo";            // какой салон показывать
+const TZ_OFF = 5 * 3600 * 1000;   // Ташкент = UTC+5, без перехода на летнее время
 
-const sb = window.supabase.createClient(SB_URL, SB_KEY);
-const pad=n=>String(n).padStart(2,"0");
-const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=n=>Number(n||0).toLocaleString("ru-RU").replace(/ /g," ")+" сум";
-const fmtSigned=n=>(n<0?"−":"")+fmt(Math.abs(n));
+/* ===== Тексты ===== */
+const T = {
+  ru:{tag:"Запись онлайн",s1:"Выберите услугу",s3:"Дата и время",s4:"Ваши данные",s5:"Подтверждение",
+    addr:"Ташкент, ул. Хамида Алимджана, 5",tel:"+998 88 780 05 71",hours:"Ежедневно 10:00–17:00, пятница — выходной",
+    min:"мин",sum:"сум",back:"Назад",name:"Имя",phone:"Телефон",next:"Далее",noSlots:"На этот день свободных окон нет. Выберите другой день.",today:"Сегодня",
+    deposit:"Предоплата 30%",payClick:"Оплатить через Click",payPayme:"Оплатить через Payme",payCash:"Оплачу в салоне",
+    errFill:"Введите имя и телефон",demo:"Демо: деньги не списываются.",paying:"Обработка…",
+    doneT:"Вы записаны",remT:"Так придёт напоминание в Telegram",again:"Записать ещё",
+    service:"Услуга",master:"Мастер",when:"Когда",prepaid:"Предоплачено",toPay:"Оплатить в салоне",
+    from:"от",consent:"Нажимая «Далее», вы соглашаетесь на обработку имени и телефона для записи.",book:"Записаться",payAtSalon:"Оплата в салоне",loading:"Загрузка…",loadErr:"Не удалось загрузить данные. Проверьте интернет и обновите страницу.",retry:"Обновить",
+    e_slot_taken:"Это время только что заняли. Выберите другое.",
+    e_bad_contact:"Проверьте имя и телефон.",
+    e_time_in_past:"Это время уже прошло. Выберите другое.",
+    e_outside_hours:"Это время вне часов работы. Выберите другое.",
+    e_other:"Не удалось записаться. Попробуйте ещё раз или выберите другое время.",
+    rem:(n,tm,s,m,salon)=>`Здравствуйте, ${n}! Напоминаем: завтра в ${tm} — ${s}, мастер ${m}. ${salon}. Нужно перенести — ответьте на это сообщение.`},
+  uz:{tag:"Onlayn yozilish",s1:"Xizmatni tanlang",s3:"Sana va vaqt",s4:"Ma'lumotlaringiz",s5:"Tasdiqlash",
+    addr:"Toshkent, Hamid Olimjon ko'chasi, 5",tel:"+998 88 780 05 71",hours:"Har kuni 10:00–17:00, juma — dam olish kuni",
+    min:"daq",sum:"so'm",back:"Orqaga",name:"Ism",phone:"Telefon",next:"Davom etish",noSlots:"Bu kunga bo'sh vaqt yo'q. Boshqa kunni tanlang.",today:"Bugun",
+    deposit:"Oldindan to'lov 30%",payClick:"Click orqali to'lash",payPayme:"Payme orqali to'lash",payCash:"Salonda to'layman",
+    errFill:"Ism va telefonni kiriting",demo:"Demo: pul yechilmaydi.",paying:"Ishlanmoqda…",
+    doneT:"Siz yozildingiz",remT:"Telegramga eslatma shunday keladi",again:"Yana yozilish",
+    service:"Xizmat",master:"Usta",when:"Qachon",prepaid:"Oldindan to'langan",toPay:"Salonda to'lanadi",
+    from:"dan",consent:"«Davom etish» tugmasini bosib, siz yozilish uchun ism va telefoningizni qayta ishlashga rozilik bildirasiz.",book:"Yozilish",payAtSalon:"To'lov salonda",loading:"Yuklanmoqda…",loadErr:"Ma'lumotlarni yuklab bo'lmadi. Internetni tekshirib, sahifani yangilang.",retry:"Yangilash",
+    e_slot_taken:"Bu vaqt hozirgina band qilindi. Boshqasini tanlang.",
+    e_bad_contact:"Ism va telefonni tekshiring.",
+    e_time_in_past:"Bu vaqt o'tib ketgan. Boshqasini tanlang.",
+    e_outside_hours:"Bu vaqt ish soatlaridan tashqarida. Boshqasini tanlang.",
+    e_other:"Yozilib bo'lmadi. Qayta urinib ko'ring yoki boshqa vaqtni tanlang.",
+    rem:(n,tm,s,m,salon)=>`Assalomu alaykum, ${n}! Eslatamiz: ertaga soat ${tm} — ${s}, usta ${m}. ${salon}. Ko'chirish kerak bo'lsa, shu xabarga javob bering.`}
+};
 
-let session=null, salon=null;
-let tab="clients", dayOffset=0;
-let bookings=[], loading=false, actionErr="", flash="";
-let catalog={masters:[],services:[],links:[]}, catalogErr="";
-let clientsRaw=[], clientsLoaded=false, clientSearch="";
-let period="month", reportBookings=[], expenses=[], expErr="", expForm=null;
-let timeOff=[], offErr="", offForm=null, offDaysEdit=null;
-let authErr="";
-let addForm=null; // {date,serviceId,time,slots,name,phone}
+/* ===== Данные и состояние ===== */
+let CAT = {salon:null, masters:[], services:[], links:[]};
+let BUSY = [];
+let lang="ru", step=1, paying=false, err=false, loadState="loading", bookErr="";
+let DAYS=[];
+let S={svc:null,master:null,date:null,time:null,name:"",phone:"+998 ",method:null};
 
-const EXP_CATS=["Аренда","Материалы","Контент и реклама","Зарплата","Коммунальные","Прочее"];
-const WEEK=[[1,"Пн"],[2,"Вт"],[3,"Ср"],[4,"Чт"],[5,"Пт"],[6,"Сб"],[0,"Вс"]];
+const srcParam=(new URLSearchParams(location.search).get("src")||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,30)||null;
 
-/* ===== Время (всё по Ташкенту) ===== */
-function nowLocal(){ return new Date(Date.now()+TZ_OFF); }
-// Date.UTC сам переносит лишние дни/месяцы/часы (32 декабря -> 1 января, 24:00 -> 00:00 следующего дня)
-function localISO(y,m,d,h=0,mi=0){
-  const t=new Date(Date.UTC(y,m,d,h,mi));
-  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth()+1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:00+05:00`;
-}
-function dayKeyOffset(off){
-  const n=nowLocal();
-  const d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+off));
-  return {y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate(),
-          key:d.toISOString().slice(0,10),
-          label:d.toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})};
-}
-function fmtWhen(iso){
-  const d=new Date(Date.parse(iso)+TZ_OFF);
-  return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"})+", "+pad(d.getUTCHours())+":"+pad(d.getUTCMinutes());
-}
-function fmtTime(iso){
-  const d=new Date(Date.parse(iso)+TZ_OFF);
-  return pad(d.getUTCHours())+":"+pad(d.getUTCMinutes());
-}
-function fmtDate(iso){
-  return new Date(Date.parse(iso)+TZ_OFF).toLocaleDateString("ru-RU",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-}
-function offDays(){ return (salon&&salon.off_days)||[5]; }
-function isOffDay(dateKey){
-  if(!dateKey) return false;
-  const [y,m,d]=dateKey.split("-").map(Number);
-  return offDays().includes(new Date(Date.UTC(y,m-1,d)).getUTCDay());
-}
-// границы периода отчёта в виде дат [с, по) — "по" не включается
-function periodKeys(p){
-  const n=nowLocal(), y=n.getUTCFullYear(), m=n.getUTCMonth();
-  const k=o=>dayKeyOffset(o).key;
-  if(p==="today") return [k(0),k(1)];
-  if(p==="week")  return [k(-6),k(1)];
-  if(p==="month") return [new Date(Date.UTC(y,m,1)).toISOString().slice(0,10), new Date(Date.UTC(y,m+1,1)).toISOString().slice(0,10)];
-  return ["2020-01-01",k(1)];
-}
-const keyStart=k=>k+"T00:00:00+05:00";
+const t=k=>T[lang][k];
+const loc=()=>lang==="ru"?"ru-RU":"uz-UZ";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toLocaleString("ru-RU").replace(/\u00a0/g," ")+" "+t("sum");
+const hh=h=>String(h).padStart(2,"0")+":00";
+const svcName=s=>lang==="ru"?s.name_ru:s.name_uz;
+const svcById=id=>CAT.services.find(s=>s.id===id);
+const masterById=id=>CAT.masters.find(m=>m.id===id);
+const depositOf=svc=>Math.round(svc.price*0.3/1000)*1000;
+const priceText=s=>s.price_is_from?(lang==="ru"?t("from")+" "+fmt(s.price):fmt(s.price)+" "+t("from")):fmt(s.price);
 
-/* ===== Свободное время: мастера выбираются сами, владельцу их показывать не нужно ===== */
-function mastersForService(sid){
-  const ids=catalog.links.filter(l=>l.service_id===sid).map(l=>l.master_id);
-  const ms=catalog.masters.filter(m=>ids.includes(m.id));
-  return ms.length?ms:catalog.masters;
+/* ===== Работа с базой ===== */
+async function api(path,opts={}){
+  const r=await fetch(SB_URL+"/rest/v1/"+path,{...opts,headers:{apikey:SB_KEY,"Content-Type":"application/json",...(opts.headers||{})}});
+  const text=await r.text(); let data=null;
+  try{data=text?JSON.parse(text):null}catch(e){}
+  if(!r.ok) throw new Error((data&&data.message)||("http_"+r.status));
+  return data;
 }
-async function fetchBusy(){
-  const {data,error} = await sb.rpc("get_busy",{p_slug:SLUG});
-  if(error) return null;
-  return (data||[]).map(r=>({master:r.master_id,start:Date.parse(r.start_at),end:Date.parse(r.end_at)}));
+async function loadCatalog(){
+  const salons=await api("salons?slug=eq."+encodeURIComponent(SLUG)+"&select=*");
+  if(!salons.length) throw new Error("salon_not_found");
+  CAT.salon=salons[0];
+  const sid=CAT.salon.id;
+  const [masters,services,links]=await Promise.all([
+    api("masters?salon_id=eq."+sid+"&select=*"),
+    api("services?salon_id=eq."+sid+"&select=*&order=price.asc"),
+    api("service_masters?select=*")
+  ]);
+  CAT.masters=masters; CAT.services=services;
+  const ids=new Set(services.map(s=>s.id));
+  CAT.links=links.filter(l=>ids.has(l.service_id));
 }
-function freeHours(svc,dateKey,busy){
-  if(!svc||!dateKey||isOffDay(dateKey)) return [];
-  const [y,m,d]=dateKey.split("-").map(Number);
-  const ms=mastersForService(svc.id), out=[];
-  for(let h=salon.open_hour; h*60+Number(svc.duration_min)<=salon.close_hour*60; h++){
-    const start=Date.parse(localISO(y,m-1,d,h,0));
+async function loadBusy(){
+  const rows=await api("rpc/get_busy",{method:"POST",body:JSON.stringify({p_slug:SLUG})});
+  BUSY=rows.map(r=>({master:r.master_id,start:Date.parse(r.start_at),end:Date.parse(r.end_at)}));
+}
+function mastersFor(svcId){
+  const ids=CAT.links.filter(l=>l.service_id===svcId).map(l=>l.master_id);
+  return CAT.masters.filter(m=>ids.includes(m.id));
+}
+// Автовыбор мастера: среди тех, кто делает услугу, берём у кого раньше освобождается нужный день
+function pickMaster(svcId,key,svc){
+  const ms=mastersFor(svcId);
+  if(!ms.length) return null;
+  let best=null,bestFirst=Infinity;
+  for(const m of ms){
+    const free=freeStarts(m.id,key,svc);
+    if(free.length && free[0]<bestFirst){bestFirst=free[0];best=m.id;}
+  }
+  return best||ms[0].id;
+}
+
+/* ===== Дни и время (по Ташкенту) ===== */
+function makeDays(){
+  const n=new Date(Date.now()+TZ_OFF);
+  return [...Array(6)].map((_,i)=>{
+    const d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+i));
+    return {key:d.toISOString().slice(0,10),d};
+  });
+}
+const slotMs=(key,h)=>Date.parse(key+"T"+String(h).padStart(2,"0")+":00:00+05:00");
+function freeStarts(masterId,key,svc){
+  const out=[], open=CAT.salon.open_hour, close=CAT.salon.close_hour;
+  for(let h=open; h*60+svc.duration_min<=close*60; h++){
+    const start=slotMs(key,h);
     if(start<=Date.now()) continue;
-    const end=start+Number(svc.duration_min)*60000;
-    if(ms.some(x=>!busy.some(b=>b.master===x.id&&start<b.end&&end>b.start))) out.push(h);
+    const end=start+svc.duration_min*60000;
+    if(BUSY.some(b=>b.master===masterId&&start<b.end&&end>b.start)) continue;
+    out.push(h);
   }
   return out;
 }
-function pickMasterFor(svc,dateKey,h,busy){
-  const [y,m,d]=dateKey.split("-").map(Number);
-  const start=Date.parse(localISO(y,m-1,d,h,0)), end=start+Number(svc.duration_min)*60000;
-  const dayStart=Date.parse(localISO(y,m-1,d,0,0)), dayEnd=dayStart+86400000;
+function dateText(key,h){
+  const [y,m,d]=key.split("-").map(Number);
+  const dt=new Date(Date.UTC(y,m-1,d));
+  return dt.toLocaleDateString(loc(),{day:"numeric",month:"long",timeZone:"UTC"})+", "+hh(h);
+}
+const dayLabel=(o,i)=>i===0?t("today"):o.d.toLocaleDateString(loc(),{weekday:"short",timeZone:"UTC"});
+
+// Свободные часы: час доступен, если свободен хотя бы один мастер
+function freeStartsAny(svcId,key,svc){
+  const set=new Set();
+  for(const m of mastersFor(svcId)) for(const h of freeStarts(m.id,key,svc)) set.add(h);
+  return [...set].sort((a,b)=>a-b);
+}
+// На выбранный час берём свободного мастера, у которого в этот день меньше записей
+function masterForHour(svcId,key,h,svc){
+  const start=slotMs(key,h), end=start+svc.duration_min*60000;
+  const dayStart=slotMs(key,0), dayEnd=dayStart+86400000;
   let best=null,bestLoad=Infinity;
-  for(const x of mastersForService(svc.id)){
-    if(busy.some(b=>b.master===x.id&&start<b.end&&end>b.start)) continue;
-    const load=busy.filter(b=>b.master===x.id&&b.start>=dayStart&&b.start<dayEnd).length;
-    if(load<bestLoad){bestLoad=load;best=x.id;}
+  for(const m of mastersFor(svcId)){
+    if(BUSY.some(b=>b.master===m.id&&start<b.end&&end>b.start)) continue;
+    const load=BUSY.filter(b=>b.master===m.id&&b.start>=dayStart&&b.start<dayEnd).length;
+    if(load<bestLoad){bestLoad=load;best=m.id;}
   }
   return best;
 }
 
-/* ===== Записи на день ===== */
-async function loadDay(){
-  loading=true; actionErr=""; render();
-  const dk=dayKeyOffset(dayOffset);
-  const {data,error} = await sb.from("bookings")
-    .select("*,services(name_ru)")
-    .gte("start_at",localISO(dk.y,dk.m,dk.d)).lt("start_at",localISO(dk.y,dk.m,dk.d+1))
-    .order("start_at",{ascending:true});
-  loading=false;
-  if(error){ actionErr=error.message; bookings=[]; } else bookings=data||[];
-  render();
-}
-async function setStatus(id,status){
-  actionErr=""; flash="";
-  let reason=null;
-  if(status==="no_show"||status==="cancelled"){
-    reason = window.prompt(status==="no_show"?"Причина (необязательно):":"Причина отмены (необязательно):","");
-    if(reason===null) return;
-  }
-  const {error} = await sb.from("bookings").update({status, cancel_reason: reason||null}).eq("id",id);
-  if(error){ actionErr=error.message; render(); return; }
-  clientsLoaded=false;
-  if(tab==="today") loadDay(); else if(tab==="report") loadReport();
-}
-
-/* ===== Новая запись вручную ===== */
-async function refreshAddSlots(){
-  const f=addForm; if(!f) return;
-  const svc=catalog.services.find(s=>s.id===f.serviceId);
-  if(!svc||!f.date){ f.slots=[]; render(); return; }
-  f.slots=null; render(); // «Загрузка…»
-  const busy=await fetchBusy();
-  if(!addForm) return;
-  f.slots = busy? freeHours(svc,f.date,busy) : [];
-  if(f.time!=null && !f.slots.includes(f.time)) f.time=null;
-  render();
-}
-async function submitManualBooking(){
-  const f=addForm; actionErr="";
-  const svc=catalog.services.find(s=>s.id===f.serviceId);
-  if(!svc||f.time==null||f.name.trim().length<2||f.phone.replace(/\D/g,"").length<12){
-    actionErr="Выберите услугу и время, впишите имя и номер телефона полностью."; render(); return;
-  }
-  const busy=await fetchBusy();
-  if(!busy){ actionErr="Не удалось проверить занятость. Проверьте интернет и повторите."; render(); return; }
-  const master=pickMasterFor(svc,f.date,f.time,busy);
-  if(!master){ actionErr="Это время только что заняли. Выберите другое."; await refreshAddSlots(); return; }
-  const [y,m,d]=f.date.split("-").map(Number);
-  const {error} = await sb.rpc("create_booking",{
-    p_slug:SLUG, p_service_id:svc.id, p_master_id:master,
-    p_start_at:new Date(Date.parse(localISO(y,m-1,d,f.time,0))).toISOString(),
-    p_name:f.name.trim(), p_phone:f.phone.trim(), p_deposit:0, p_source:"admin"
-  });
-  if(error){ actionErr=translateErr(error.message); render(); if(error.message==="slot_taken") refreshAddSlots(); return; }
-  flash=`Запись добавлена: ${f.name.trim()}, ${f.date.split("-").reverse().join(".")} в ${pad(f.time)}:00.`;
-  const goDay=Math.round((Date.UTC(y,m-1,d)-Date.UTC(nowLocal().getUTCFullYear(),nowLocal().getUTCMonth(),nowLocal().getUTCDate()))/86400000);
-  addForm=null; clientsLoaded=false;
-  dayOffset=goDay; loadDay();
-}
-function translateErr(m){
-  const map={
-    slot_taken:"Это время занято или закрыто. Выберите другое.", bad_contact:"Проверьте имя и телефон.",
-    time_in_past:"Это время уже прошло.", outside_hours:"Это время вне часов работы.",
-    master_not_for_service:"Для этой услуги не назначен мастер."
-  };
-  return map[m]||m;
-}
-
-/* ===== Клиенты ===== */
-async function loadClients(){
-  loading=true; actionErr=""; render();
-  const {data,error} = await sb.from("bookings")
-    .select("client_name,client_phone,start_at,status")
-    .order("start_at",{ascending:false}).limit(3000);
-  loading=false;
-  if(error){ actionErr=error.message; clientsRaw=[]; } else clientsRaw=data||[];
-  clientsLoaded=true; render();
-}
-function clientsGrouped(){
-  const map={};
-  for(const b of clientsRaw){
-    const key=(b.client_phone||"").replace(/\D/g,"")||b.client_phone;
-    if(!map[key]) map[key]={phone:b.client_phone,name:b.client_name,visits:0,last:b.start_at};
-    if(b.status!=="cancelled") map[key].visits++;
-    if(Date.parse(b.start_at)>Date.parse(map[key].last)){ map[key].last=b.start_at; map[key].name=b.client_name; }
-  }
-  let arr=Object.values(map);
-  const q=clientSearch.trim().toLowerCase(), qd=q.replace(/\D/g,"");
-  if(q) arr=arr.filter(c=>c.name.toLowerCase().includes(q)||(qd&&c.phone.replace(/\D/g,"").includes(qd)));
-  arr.sort((a,b)=>Date.parse(b.last)-Date.parse(a.last));
-  return arr;
-}
-
-/* ===== Отчёт и расходы ===== */
-async function loadReport(){
-  loading=true; actionErr=""; render();
-  const [from,to]=periodKeys(period);
-  const [b,e] = await Promise.all([
-    sb.from("bookings").select("*,services(name_ru)")
-      .gte("start_at",keyStart(from)).lt("start_at",keyStart(to)).order("start_at",{ascending:false}),
-    sb.from("expenses").select("*").gte("spent_on",from).lt("spent_on",to).order("spent_on",{ascending:false})
-  ]);
-  loading=false;
-  if(b.error){ actionErr=b.error.message; reportBookings=[]; } else reportBookings=b.data||[];
-  if(e.error){
-    expErr = /expenses/.test(e.error.message) ? "Таблица расходов ещё не создана в базе — выполните SQL из инструкции." : e.error.message;
-    expenses=[];
-  } else { expErr=""; expenses=e.data||[]; }
-  render();
-}
-function reportStats(){
-  const by=s=>reportBookings.filter(b=>b.status===s);
-  const sum=a=>a.reduce((t,b)=>t+Number(b.price||0),0);
-  const attended=by("attended"), noShow=by("no_show"), open=by("confirmed");
-  const revenue=sum(attended);
-  const spent=expenses.reduce((t,x)=>t+Number(x.amount||0),0);
-  const byService={}, byCat={};
-  for(const b of attended){
-    const sn=b.services?b.services.name_ru:"—";
-    byService[sn]=byService[sn]||{count:0,sum:0}; byService[sn].count++; byService[sn].sum+=Number(b.price||0);
-  }
-  for(const x of expenses) byCat[x.category]=(byCat[x.category]||0)+Number(x.amount||0);
-  const profit=revenue-spent;
-  return {
-    revenue, spent, profit,
-    margin: revenue>0?Math.round(profit/revenue*100):null,
-    attendedCount:attended.length,
-    avgCheck: attended.length? Math.round(revenue/attended.length/1000)*1000 : 0,
-    noShowCount:noShow.length, noShowSum:sum(noShow),
-    openCount:open.length, openSum:sum(open),
-    topServices:Object.entries(byService).sort((a,b)=>b[1].sum-a[1].sum),
-    byCat:Object.entries(byCat).sort((a,b)=>b[1]-a[1])
-  };
-}
-async function addExpense(){
-  const f=expForm; expErr="";
-  const cat=f.category==="__other"?(f.custom||"").trim():f.category;
-  const amount=Number(String(f.amount||"").replace(/\D/g,""));
-  if(!cat){ expErr="Впишите название статьи расхода."; render(); return; }
-  if(!amount){ expErr="Введите сумму."; render(); return; }
-  if(!f.date){ expErr="Выберите дату."; render(); return; }
-  const {error} = await sb.from("expenses").insert({salon_id:salon.id, spent_on:f.date, category:cat, amount, note:(f.note||"").trim()||null});
-  if(error){ expErr=/expenses/.test(error.message)?"Таблица расходов ещё не создана в базе — выполните SQL из инструкции.":error.message; render(); return; }
-  expForm=null; loadReport();
-}
-async function deleteExpense(id){
-  if(!confirm("Удалить этот расход?")) return;
-  const {error} = await sb.from("expenses").delete().eq("id",id);
-  if(error){ expErr=error.message; render(); return; }
-  loadReport();
-}
-
-/* ===== Каталог (услуги) ===== */
-async function loadCatalog(){
-  catalogErr="";
-  const [m,s,l] = await Promise.all([
-    sb.from("masters").select("*").eq("salon_id",salon.id).order("name"),
-    sb.from("services").select("*").eq("salon_id",salon.id).order("price"),
-    sb.from("service_masters").select("*")
-  ]);
-  if(m.error||s.error||l.error){ catalogErr=(m.error||s.error||l.error).message; render(); return; }
-  catalog.masters=m.data||[]; catalog.services=s.data||[];
-  const ids=new Set(catalog.services.map(x=>x.id));
-  catalog.links=(l.data||[]).filter(x=>ids.has(x.service_id));
-  render();
-}
-async function saveService(id, name_ru, name_uz, price, duration_min, price_is_from){
-  catalogErr=""; flash="";
-  const {error} = await sb.from("services").update({
-    name_ru, name_uz, price:Number(price), duration_min:Number(duration_min), price_is_from
-  }).eq("id",id);
-  if(error){ catalogErr=error.message; render(); return; }
-  flash="Услуга сохранена. На сайте для клиентов она изменится сразу.";
-  await loadCatalog();
-}
-async function deleteService(id){
-  if(!confirm("Удалить услугу? Прошлые записи по ней останутся в истории.")) return;
-  const {error} = await sb.from("services").delete().eq("id",id);
-  if(error){ catalogErr=error.message; render(); return; }
-  await loadCatalog();
-}
-async function addService(name_ru,name_uz,price,duration_min){
-  if(!name_ru.trim()||!price||!duration_min){ catalogErr="Заполните название, цену и длительность."; render(); return; }
-  const ins = await sb.from("services").insert({
-    salon_id:salon.id, name_ru:name_ru.trim(), name_uz:(name_uz||name_ru).trim(),
-    price:Number(price), duration_min:Number(duration_min)
-  }).select("id").single();
-  if(ins.error){ catalogErr=ins.error.message; render(); return; }
-  // услуга сразу доступна всем мастерам — выбирать мастера не нужно
-  const links=catalog.masters.map(m=>({service_id:ins.data.id,master_id:m.id}));
-  if(links.length){
-    const l=await sb.from("service_masters").insert(links);
-    if(l.error){ catalogErr=l.error.message; render(); return; }
-  }
-  flash="Услуга добавлена.";
-  await loadCatalog();
-}
-
-/* ===== Выходные ===== */
-async function loadTimeOff(){
-  const {data,error} = await sb.from("time_off").select("*")
-    .gte("end_at", new Date().toISOString()).order("start_at");
-  if(!error) timeOff=data||[];
-  render();
-}
-function newOffForm(){
-  return {from:dayKeyOffset(0).key,to:"",allDay:true,fromH:salon.open_hour,toH:salon.close_hour,reason:""};
-}
-async function saveOffDays(){
-  offErr=""; flash="";
-  const days=[...offDaysEdit].sort();
-  const {error} = await sb.from("salons").update({off_days:days}).eq("id",salon.id);
-  if(error){
-    offErr=/off_days/.test(error.message)?"В базе ещё нет настройки выходных — выполните SQL из инструкции.":error.message;
-    render(); return;
-  }
-  salon.off_days=days;
-  flash="Сохранено. Эти дни недели пропали на сайте для клиентов.";
-  render();
-}
-async function addTimeOff(){
-  const f=offForm; offErr=""; flash="";
-  if(!f.from){ offErr="Выберите дату."; render(); return; }
-  const to=f.to||f.from;
-  if(to<f.from){ offErr="Дата «по» не может быть раньше даты «с»."; render(); return; }
-  const [y1,m1,d1]=f.from.split("-").map(Number), [y2,m2,d2]=to.split("-").map(Number);
-  const days=Math.round((Date.UTC(y2,m2-1,d2)-Date.UTC(y1,m1-1,d1))/86400000)+1;
-  if(days>92){ offErr="Слишком длинный период (больше 3 месяцев)."; render(); return; }
-  const fromH=Number(f.fromH), toH=Number(f.toH);
-  if(!f.allDay && !(toH>fromH)){ offErr="Время «до» должно быть позже, чем «с»."; render(); return; }
-  const ids=catalog.masters.map(m=>m.id);
-  if(!ids.length){ offErr="В базе нет мастеров — обратитесь к разработчику."; render(); return; }
-  const spans=[];
-  if(f.allDay) spans.push([localISO(y1,m1-1,d1,0),localISO(y2,m2-1,d2+1,0)]);
-  else for(let i=0;i<days;i++) spans.push([localISO(y1,m1-1,d1+i,fromH),localISO(y1,m1-1,d1+i,toH)]);
-  const rows=[];
-  for(const [s,e] of spans) for(const id of ids) rows.push({salon_id:salon.id,master_id:id,start_at:s,end_at:e,reason:f.reason.trim()||null});
-  const {error} = await sb.from("time_off").insert(rows);
-  if(error){ offErr=error.message; render(); return; }
-  // есть ли уже записи на это время
-  const first=spans[0][0], last=spans[spans.length-1][1];
-  const bk=await sb.from("bookings").select("start_at,end_at").eq("status","confirmed").gte("start_at",first).lt("start_at",last);
-  let n=0;
-  if(!bk.error) for(const b of bk.data||[]){
-    const bs=Date.parse(b.start_at), be=Date.parse(b.end_at);
-    if(spans.some(([s,e])=>bs<Date.parse(e)&&be>Date.parse(s))) n++;
-  }
-  flash="Время закрыто. Для клиентов оно уже пропало."+(n?` Внимание: на это время уже есть записей: ${n}. Отмените или перенесите их — они во вкладке «День».`:"");
-  offForm=newOffForm(); await loadTimeOff();
-}
-async function removeTimeOffGroup(idsStr){
-  const ids=idsStr.split(",");
-  const {error} = await sb.from("time_off").delete().in("id",ids);
-  if(error){ offErr=error.message; render(); return; }
-  flash="Время снова открыто для записи.";
-  await loadTimeOff();
-}
-function groupTimeOff(){
-  const map=new Map();
-  for(const t of timeOff){
-    if(t.reason==="Выходной (пятница)") continue; // старые автоматические пятницы
-    const k=t.start_at+"|"+t.end_at+"|"+(t.reason||"");
-    if(!map.has(k)) map.set(k,{start:t.start_at,end:t.end_at,reason:t.reason,ids:[]});
-    map.get(k).ids.push(t.id);
-  }
-  return [...map.values()].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
-}
-function offLabel(g){
-  const day=86400000, s=new Date(Date.parse(g.start)+TZ_OFF), dur=Date.parse(g.end)-Date.parse(g.start);
-  const ds=x=>x.toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"});
-  if(s.getUTCHours()===0&&s.getUTCMinutes()===0&&dur%day===0){
-    const days=dur/day;
-    if(days===1) return ds(s)+" — весь день";
-    return ds(s)+" – "+ds(new Date(s.getTime()+(days-1)*day))+" — весь день";
-  }
-  return ds(s)+", "+fmtTime(g.start)+"–"+fmtTime(g.end);
-}
-
-/* ===== Рендер ===== */
+/* ===== Экраны ===== */
 function header(){
-  const T=(v,n)=>`<button data-a="tab" data-v="${v}" class="${tab===v?"on":""}">${n}</button>`;
-  return `<div class="top"><div class="brand">${salon?esc(salon.name):"Podo.Pro"}<small>Панель владельца</small></div>
-  <button class="ghost" data-a="logout">Выйти</button></div>
-  <div class="tabs">${T("clients","Клиенты")}${T("today","День")}${T("report","Отчёт")}${T("catalog","Каталог")}${T("timeoff","Выходные")}</div>`;
+  const name=CAT.salon?esc(CAT.salon.name):"Podo.Pro";
+  return `<div class="top"><div class="brand">${name}<small>${t("tag")}</small></div>
+  <button class="lang" data-a="lang">${lang==="ru"?"O'zbekcha":"Русский"}</button></div>`;
 }
-const flashHtml=()=>flash?`<div class="${/Внимание/.test(flash)?"warn-msg":"ok-msg"}">${esc(flash)}</div>`:"";
+const dots=()=>`<div class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=step?"on":""}"></i>`).join("")}</div>`;
+const backBtn=()=>`<button class="ghost" data-a="back">← ${t("back")}</button>`;
+const banner=()=>bookErr?`<div class="banner">${esc(T[lang]["e_"+bookErr]||t("e_other"))}</div>`:"";
 
-function clientsTab(){
-  if(!clientsLoaded||loading) return `<div class="card"><p class="muted">Загрузка…</p></div>`;
-  const all=clientsGrouped();
-  let h=flashHtml()+(actionErr?`<div class="card"><div class="err">${esc(actionErr)}</div></div>`:"")+
-    `<div class="card"><label style="margin-top:0">Найти клиента по имени или номеру</label>
-    <input id="csearch" value="${esc(clientSearch)}" placeholder="Например: Мадина или 901234567"></div>`;
-  h+=`<div class="card"><h3>Клиенты: ${all.length}</h3>`+
-    (all.length?all.slice(0,300).map(c=>{
-      const old=Date.now()-Date.parse(c.last)>28*86400000;
-      return `<div class="client"><div><div class="name">${esc(c.name)}${old?'<span class="tag">давно не было</span>':''}</div>
-        <div class="phone"><a href="tel:${esc(c.phone.replace(/\s/g,""))}">${esc(c.phone)}</a></div>
-        <div class="meta">записей: ${c.visits} · последняя: ${fmtDate(c.last)}</div></div>
-        <a class="ghost" href="tel:${esc(c.phone.replace(/\s/g,""))}">Позвонить</a></div>`;
-    }).join(""):`<p class="muted">${clientSearch?"Никого не найдено.":"Пока нет клиентов. Они появятся здесь после первой записи."}</p>`)+`</div>`;
-  return h;
-}
-
-function bookingRow(b){
-  const svc=b.services?b.services.name_ru:"—";
-  return `<div class="bk">
-    <div class="when">${fmtTime(b.start_at)} <span class="small">${fmtWhen(b.start_at)}</span></div>
-    <div class="what">${esc(svc)} · ${fmt(b.price)}${b.source==="admin"?' <span class="small">(вручную)</span>':''}</div>
-    <div class="who">${esc(b.client_name)} · <a href="tel:${esc(b.client_phone.replace(/\s/g,""))}">${esc(b.client_phone)}</a></div>
-    ${b.cancel_reason?`<div class="reason">Причина: ${esc(b.cancel_reason)}</div>`:""}
-    <div class="badges">
-      <button class="badge ${b.status==="attended"?"on attended":""}" data-a="st" data-id="${b.id}" data-v="attended">Пришёл</button>
-      <button class="badge ${b.status==="no_show"?"on no_show":""}" data-a="st" data-id="${b.id}" data-v="no_show">Не пришёл</button>
-      <button class="badge ${b.status==="cancelled"?"on cancelled":""}" data-a="st" data-id="${b.id}" data-v="cancelled">Отменить</button>
-    </div>
-  </div>`;
-}
-
-function addFormHtml(){
-  if(!addForm) return `<button class="secondary" data-a="openAdd">+ Записать клиента вручную</button>`;
-  const f=addForm;
-  let timeBlock;
-  if(!f.serviceId) timeBlock=`<div class="small" style="margin-top:8px">Сначала выберите услугу, затем появятся свободные часы.</div>`;
-  else if(isOffDay(f.date)) timeBlock=`<div class="err">В этот день у вас выходной. Выберите другую дату.</div>`;
-  else if(f.slots===null) timeBlock=`<div class="small" style="margin-top:8px">Загрузка свободных часов…</div>`;
-  else if(!f.slots.length) timeBlock=`<div class="err">На эту дату свободных часов нет (всё занято, закрыто или время уже прошло). Выберите другую дату.</div>`;
-  else timeBlock=`<label>Время</label><select data-a="addTime">
-      <option value="">— выберите время —</option>
-      ${f.slots.map(h=>`<option value="${h}" ${f.time===h?"selected":""}>${pad(h)}:00</option>`).join("")}
-    </select>`;
-  return `<div class="card">
-    <h3>Записать клиента вручную</h3>
-    <div class="small">Для тех, кто позвонил или написал сами. Это время сразу пропадёт на сайте для клиентов.</div>
-    <label>Услуга</label>
-    <select data-a="addSvc">
-      <option value="">— выберите услугу —</option>
-      ${catalog.services.map(s=>`<option value="${s.id}" ${f.serviceId===s.id?"selected":""}>${esc(s.name_ru)} (${fmt(s.price)})</option>`).join("")}
-    </select>
-    <label>Дата</label><input type="date" data-a="addDate" value="${esc(f.date)}">
-    ${timeBlock}
-    <label>Имя клиента</label><input data-a="addName" value="${esc(f.name||"")}">
-    <label>Телефон</label><input data-a="addPhone" type="tel" inputmode="tel" value="${esc(f.phone||"+998 ")}">
-    ${actionErr?`<div class="err">${esc(actionErr)}</div>`:""}
-    <div class="row-actions">
-      <button class="secondary" data-a="cancelAdd">Отмена</button>
-      <button class="primary" style="margin-top:0" data-a="submitAdd">Записать</button>
-    </div>
-  </div>`;
-}
-
-function todayTab(){
-  const dk=dayKeyOffset(dayOffset);
-  let h=`<div class="dayNav">
-    <button data-a="day" data-v="-1">←</button>
-    <div class="lbl">${dayOffset===0?"Сегодня, ":""}${dk.label}</div>
-    <button data-a="day" data-v="1">→</button>
-  </div>`;
-  h+=flashHtml();
-  if(actionErr&&!addForm) h+=`<div class="card"><div class="err">${esc(actionErr)}</div></div>`;
-  h+=addFormHtml();
-  h+=`<div class="card"><div class="top" style="margin-bottom:8px"><h3 style="margin:0">Записи на день</h3><button class="ghost" data-a="print">Печать</button></div>`+
-    (loading?`<p class="muted">Загрузка…</p>`:
-     bookings.length?bookings.map(bookingRow).join(""):`<p class="muted">Записей на этот день нет.</p>`)+
-    `</div>`;
-  return h;
-}
-
-function expFormHtml(){
-  if(!expForm) return `<button class="secondary" data-a="openExp">+ Добавить расход</button>`;
-  const f=expForm;
-  return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:4px">
-    <label>Статья расхода</label>
-    <select data-a="expCat">
-      ${EXP_CATS.map(c=>`<option ${f.category===c?"selected":""}>${esc(c)}</option>`).join("")}
-      <option value="__other" ${f.category==="__other"?"selected":""}>Другое — вписать своё название</option>
-    </select>
-    ${f.category==="__other"?`<label>Название статьи</label><input data-a="expCustom" value="${esc(f.custom||"")}" placeholder="Например: Лицензия, ремонт, обучение">`:""}
-    <div class="grid2">
-      <div><label>Сумма (сум)</label><input data-a="expAmount" inputmode="numeric" value="${esc(f.amount||"")}" placeholder="500000"></div>
-      <div><label>Дата</label><input type="date" data-a="expDate" value="${esc(f.date)}"></div>
-    </div>
-    <label>Комментарий (необязательно)</label><input data-a="expNote" value="${esc(f.note||"")}" placeholder="За что платили">
-    <div class="row-actions">
-      <button class="secondary" data-a="cancelExp">Отмена</button>
-      <button class="primary" style="margin-top:0" data-a="submitExp">Сохранить расход</button>
-    </div>
-  </div>`;
-}
-
-function reportTab(){
-  const r=reportStats();
-  const P=(v,n)=>`<button data-a="period" data-v="${v}" class="${period===v?"on":""}">${n}</button>`;
-  let h=`<div class="periods">${P("today","Сегодня")}${P("week","7 дней")}${P("month","Этот месяц")}${P("all","Всё время")}</div>`;
-  if(actionErr) h+=`<div class="card"><div class="err">${esc(actionErr)}</div></div>`;
-  h+=`<div class="card"><h3>Итог за период</h3>
-    <div class="row"><span>Доход (клиенты пришли)</span><b>${fmt(r.revenue)}</b></div>
-    <div class="row"><span>Расходы</span><b>${r.spent?"− ":""}${fmt(r.spent)}</b></div>
-    <div class="row total"><span>Чистая прибыль</span><span class="${r.profit<0?"bad":"good"}">${fmtSigned(r.profit)}</span></div>
-    ${r.margin!==null?(r.profit>0?`<div class="small">Из каждых 100 сум дохода остаётся ${r.margin} сум.</div>`:`<div class="small">Расходы пока больше дохода.</div>`):""}
-    <div class="small" style="margin-top:6px">Доход считается только по записям с отметкой «Пришёл». Отмечайте клиентов во вкладке «День».</div>
-  </div>
-  <div class="stats">
-    <div class="stat"><b>${r.attendedCount}</b><span>Клиентов пришло</span></div>
-    <div class="stat"><b>${fmt(r.avgCheck)}</b><span>Средний чек</span></div>
-    <div class="stat"><b>${r.noShowCount}</b><span>Не пришли${r.noShowSum?` · потеряно ${fmt(r.noShowSum)}`:""}</span></div>
-    <div class="stat"><b>${r.openCount}</b><span>Без отметки${r.openSum?` · на ${fmt(r.openSum)}`:""}</span></div>
-  </div>
-  <div class="card"><h3>Расходы</h3>
-    ${expErr?`<div class="err">${esc(expErr)}</div>`:""}
-    ${r.byCat.length?r.byCat.map(([n,v])=>`<div class="row"><span>${esc(n)}</span><span>${fmt(v)}</span></div>`).join(""):`<p class="muted">За этот период расходов нет. Добавьте аренду, материалы, рекламу — и здесь появится чистая прибыль.</p>`}
-    ${expFormHtml()}
-    ${expenses.length?`<div class="small" style="margin-top:12px">Все расходы за период:</div>`+expenses.map(x=>`<div class="row"><span>${new Date(x.spent_on+"T00:00:00Z").toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"})} · ${esc(x.category)}${x.note?` <span class="small">(${esc(x.note)})</span>`:""}<br><b>${fmt(x.amount)}</b></span><button class="ghost" data-a="delExp" data-id="${x.id}">Удалить</button></div>`).join(""):""}
-  </div>
-  <div class="card"><h3>Популярные услуги</h3>`+
-    (r.topServices.length?r.topServices.map(([n,v])=>`<div class="row"><span>${esc(n)}</span><span>${v.count} · ${fmt(v.sum)}</span></div>`).join(""):`<p class="muted">Нет данных за период.</p>`)+
-    `</div>
-  <div class="card"><h3>Все записи за период (${reportBookings.length})</h3>`+
-    (loading?`<p class="muted">Загрузка…</p>`:reportBookings.length?reportBookings.map(bookingRow).join(""):`<p class="muted">Записей нет.</p>`)+
-    `</div>`;
-  return h;
-}
-
-function catalogTab(){
-  let h=flashHtml();
-  if(catalogErr) h+=`<div class="card"><div class="err">${esc(catalogErr)}</div></div>`;
-  h+=`<div class="card"><h3>Услуги и цены (${catalog.services.length})</h3>
-    <div class="small">Изменения сразу видны клиентам на сайте.</div>`;
-  for(const s of catalog.services){
-    h+=`<div class="svcEdit" data-svc="${s.id}">
-      <div class="grid2">
-        <div><label>Название (рус)</label><input data-f="name_ru" value="${esc(s.name_ru)}"></div>
-        <div><label>Название (узб)</label><input data-f="name_uz" value="${esc(s.name_uz)}"></div>
-      </div>
-      <div class="grid2">
-        <div><label>Цена (сум)</label><input data-f="price" type="number" value="${s.price}"></div>
-        <div><label>Длительность (мин)</label><input data-f="duration_min" type="number" value="${s.duration_min}"></div>
-      </div>
-      <label class="chk"><input type="checkbox" data-f="price_is_from" ${s.price_is_from?"checked":""}> показывать цену как «от …»</label>
-      <div class="row-actions">
-        <button class="ghost" data-a="delService" data-id="${s.id}">Удалить услугу</button>
-        <button class="secondary" style="margin-top:0" data-a="saveService" data-id="${s.id}">Сохранить</button>
-      </div>
-    </div>`;
+function client(){
+  if(step===6) return done();
+  let h=dots()+banner();
+  if(step===1){
+    h+=`<div class="card"><h2>${t("s1")}</h2>`+CAT.services.map(s=>`<button class="opt" data-a="svc" data-v="${s.id}"><span>${esc(svcName(s))}<span class="sub">${s.duration_min} ${t("min")}</span></span><span class="price">${priceText(s)}</span></button>`).join("")+`</div>`;
   }
-  h+=`<div class="svcEdit"><h3>Добавить услугу</h3>
-    <div class="grid2">
-      <div><label>Название (рус)</label><input id="newSvcRu"></div>
-      <div><label>Название (узб)</label><input id="newSvcUz"></div>
-    </div>
-    <div class="grid2">
-      <div><label>Цена (сум)</label><input id="newSvcPrice" type="number"></div>
-      <div><label>Длительность (мин)</label><input id="newSvcDur" type="number"></div>
-    </div>
-    <button class="secondary" data-a="addService">Добавить услугу</button>
-  </div></div>`;
+  if(step===3){
+    const svc=svcById(S.svc);
+    const slots=freeStartsAny(S.svc,S.date,svc);
+    if(S.time!==null && !slots.includes(S.time)) S.time=null;
+    h+=`<div class="card"><h2>${t("s3")}</h2><div class="days">`+DAYS.map((o,i)=>`<button class="day ${S.date===o.key?"sel":""}" data-a="day" data-v="${o.key}">${dayLabel(o,i)}<b>${o.d.getUTCDate()}</b></button>`).join("")+`</div>`+
+    (slots.length?`<div class="slots">${slots.map(x=>`<button class="slot ${S.time===x?"sel":""}" data-a="slot" data-v="${x}">${hh(x)}</button>`).join("")}</div>`:`<p class="muted">${t("noSlots")}</p>`)+
+    `<button class="primary" data-a="next3" ${S.time===null?"disabled":""}>${t("next")}</button></div>`+backBtn();
+  }
+  if(step===4){
+    h+=`<div class="card"><h2>${t("s4")}</h2>
+    <label for="nm">${t("name")}</label><input id="nm" autocomplete="name" value="${esc(S.name)}" class="${err&&S.name.trim().length<2?"bad":""}">
+    <label for="ph">${t("phone")}</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.phone)}" class="${err&&S.phone.replace(/\D/g,"").length<12?"bad":""}">
+    ${err?`<div class="err">${t("errFill")}</div>`:""}
+    <div class="note" style="text-align:left">${t("consent")}</div>
+    <button class="primary" data-a="next4">${t("next")}</button></div>`+backBtn();
+  }
+  if(step===5){
+    const svc=svcById(S.svc),dep=depositOf(svc);
+    h+=`<div class="card"><h2>${t("s5")}</h2>
+    <div class="row"><span>${t("service")}</span><span>${esc(svcName(svc))}</span></div>
+    <div class="row"><span>${t("when")}</span><span>${dateText(S.date,S.time)}</span></div>
+    <div class="hr"></div>
+    <div class="row"><span>${t("payAtSalon")}</span><b>${priceText(svc)}</b></div></div>
+    <div class="card">
+    <button class="primary" data-a="pay" data-v="cash" ${paying?"disabled":""}>${paying?t("paying"):t("book")}</button>
+    </div>`+backBtn();
+  }
   return h;
 }
 
-function hourOptions(from,to,sel){
-  let o=""; for(let h=from;h<=to;h++) o+=`<option value="${h}" ${Number(sel)===h?"selected":""}>${pad(h)}:00</option>`; return o;
-}
-function timeoffTab(){
-  if(!offForm) offForm=newOffForm();
-  if(!offDaysEdit) offDaysEdit=[...offDays()];
-  const f=offForm, groups=groupTimeOff();
-  let h=flashHtml();
-  if(offErr) h+=`<div class="warn-msg">${esc(offErr)}</div>`;
-  h+=`<div class="card"><h3>Постоянный выходной</h3>
-    <div class="small">В эти дни недели вы не работаете каждую неделю. Клиенты не смогут записаться — эти дни не показываются на сайте.</div>
-    <div class="days7">${WEEK.map(([v,n])=>`<label><input type="checkbox" data-a="offDay" data-v="${v}" ${offDaysEdit.includes(v)?"checked":""}> ${n}</label>`).join("")}</div>
-    <button class="primary" data-a="saveOffDays">Сохранить выходные дни</button>
-  </div>
-  <div class="card"><h3>Закрыть время</h3>
-    <div class="small">Отпуск, болезнь, обед, личные дела. Выбранное время сразу пропадёт на сайте для клиентов.</div>
-    <div class="grid2">
-      <div><label>С даты</label><input type="date" data-a="offFrom" value="${esc(f.from)}"></div>
-      <div><label>По дату (если несколько дней)</label><input type="date" data-a="offTo" value="${esc(f.to)}"></div>
-    </div>
-    <label class="chk"><input type="checkbox" data-a="offAll" ${f.allDay?"checked":""}> Закрыть весь день</label>
-    ${f.allDay?"":`<div class="grid2">
-      <div><label>С какого часа</label><select data-a="offFromH">${hourOptions(salon.open_hour,salon.close_hour-1,f.fromH)}</select></div>
-      <div><label>До какого часа</label><select data-a="offToH">${hourOptions(salon.open_hour+1,salon.close_hour,f.toH)}</select></div>
-    </div>`}
-    <label>Причина (необязательно, видите только вы)</label>
-    <input data-a="offReason" value="${esc(f.reason)}" placeholder="Отпуск, обед, к врачу…">
-    <button class="primary" data-a="submitOff">Закрыть это время</button>
-  </div>
-  <div class="card"><h3>Закрытое время</h3>`+
-    (groups.length?groups.map(g=>`<div class="row"><span>${esc(offLabel(g))}${g.reason?`<br><span class="small">${esc(g.reason)}</span>`:""}</span><button class="ghost" data-a="delOff" data-ids="${g.ids.join(",")}">Открыть снова</button></div>`).join(""):`<p class="muted">Ничего не закрыто.</p>`)+
-    `</div>`;
-  return h;
-}
-
-function dashboard(){
-  let body;
-  if(tab==="today") body=todayTab();
-  else if(tab==="report") body=reportTab();
-  else if(tab==="catalog") body=catalogTab();
-  else if(tab==="timeoff") body=timeoffTab();
-  else body=clientsTab();
-  return header()+body;
-}
-
-function loginScreen(){
-  return `<div class="top"><div class="brand">Podo.Pro<small>Панель владельца</small></div></div>
+function done(){
+  const svc=svcById(S.svc),dep=S.method==="cash"?0:depositOf(svc);
+  const first=S.name.trim().split(" ")[0]||"";
+  return `<div class="card center"><div class="okmark">✓</div><h2>${t("doneT")}</h2></div>
   <div class="card">
-    <h2>Вход</h2>
-    <label for="em">E-mail</label><input id="em" type="email" autocomplete="username">
-    <label for="pw">Пароль</label><input id="pw" type="password" autocomplete="current-password">
-    ${authErr?`<div class="err">${esc(authErr)}</div>`:""}
-    <button class="primary" data-a="login">Войти</button>
-  </div>`;
+    <div class="row"><span>${t("service")}</span><span>${esc(svcName(svc))}</span></div>
+    <div class="row"><span>${t("when")}</span><span>${dateText(S.date,S.time)}</span></div>
+    <div class="hr"></div>
+    <div class="row"><span>${t("payAtSalon")}</span><b>${priceText(svc)}</b></div>
+  </div>
+  <button class="primary" data-a="again">${t("again")}</button>`;
 }
 
+function footer(){
+  return `<div class="card center"><div class="muted">${esc(t("addr"))}</div>
+  <div class="muted"><a href="tel:${esc(t("tel").replace(/\s/g,""))}" style="color:inherit">${esc(t("tel"))}</a></div>
+  <div class="muted">${esc(t("hours"))}</div></div>`;
+}
 function render(){
-  document.getElementById("app").innerHTML = session ? dashboard() : loginScreen();
+  let body;
+  if(loadState==="loading") body=`<div class="card"><p class="muted">${t("loading")}</p></div>`;
+  else if(loadState==="error") body=`<div class="card"><p class="muted">${t("loadErr")}</p><button class="primary" data-a="reload">${t("retry")}</button></div>`;
+  else body=client()+footer();
+  document.getElementById("app").innerHTML=header()+body;
 }
 
-/* ===== Вход/выход ===== */
-async function login(){
-  authErr="";
-  const email=document.getElementById("em").value.trim();
-  const pass=document.getElementById("pw").value;
-  const {data,error} = await sb.auth.signInWithPassword({email,password:pass});
-  if(error){ authErr = error.message==="Invalid login credentials" ? "Неверный e-mail или пароль." : error.message; render(); return; }
-  session=data.session;
-  await afterLogin();
+/* ===== Запись ===== */
+async function submit(method){
+  const svc=svcById(S.svc);
+  paying=true; bookErr=""; render();
+  try{
+    try{await loadBusy();}catch(x){}               // свежая занятость прямо перед записью
+    S.master=masterForHour(S.svc,S.date,S.time,svc); // свободный мастер на этот час
+    if(!S.master) throw new Error("slot_taken");
+    if(method!=="cash") await new Promise(r=>setTimeout(r,900)); // имитация оплаты
+    await api("rpc/create_booking",{method:"POST",body:JSON.stringify({
+      p_slug:SLUG, p_service_id:svc.id, p_master_id:S.master,
+      p_start_at:new Date(slotMs(S.date,S.time)).toISOString(),
+      p_name:S.name.trim(), p_phone:S.phone.trim(),
+      p_deposit:method==="cash"?0:depositOf(svc), p_source:srcParam
+    })});
+    S.method=method;
+    try{await loadBusy();}catch(e){}
+    paying=false; step=6; render();
+  }catch(e){
+    paying=false; bookErr=e.message;
+    try{await loadBusy();}catch(x){}
+    if(e.message==="slot_taken"||e.message==="time_in_past"||e.message==="outside_hours"){S.time=null;S.master=null;step=3;}
+    else if(e.message==="bad_contact"){step=4;}
+    render();
+  }
 }
-async function afterLogin(){
-  const {data} = await sb.from("salons").select("*").eq("slug",SLUG).limit(1);
-  salon=(data&&data[0])||null;
-  tab="clients"; render();
-  await loadCatalog();
-  loadClients();
-}
-async function logout(){ await sb.auth.signOut(); session=null; salon=null; render(); }
 
 /* ===== События ===== */
-document.addEventListener("click", async e=>{
-  const el=e.target.closest("[data-a]"); if(!el) return;
-  const a=el.dataset.a, v=el.dataset.v, id=el.dataset.id;
-
-  if(a==="login") return login();
-  if(a==="logout") return logout();
-  if(a==="print"){ window.print(); return; }
-
-  if(a==="tab"){
-    tab=v; actionErr=""; flash=""; offErr=""; render();
-    if(v==="clients") loadClients();
-    else if(v==="today") loadDay();
-    else if(v==="report") loadReport();
-    else if(v==="catalog") loadCatalog();
-    else if(v==="timeoff"){ offDaysEdit=[...offDays()]; offForm=newOffForm(); if(!catalog.masters.length) await loadCatalog(); loadTimeOff(); }
-    return;
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-a]"); if(!el||el.disabled) return;
+  const a=el.dataset.a, v=el.dataset.v;
+  if(a==="lang"){lang=lang==="ru"?"uz":"ru";}
+  else if(a==="reload"){init();return;}
+  else if(a==="svc"){
+    bookErr=""; S.svc=v; S.master=null; S.date=DAYS[0].key; S.time=null; step=3;
   }
-  if(a==="day"){ dayOffset+=Number(v); flash=""; loadDay(); return; }
-  if(a==="period"){ period=v; loadReport(); return; }
-  if(a==="st"){ setStatus(id,v); return; }
-
-  if(a==="openAdd"){
-    if(!catalog.services.length) await loadCatalog();
-    addForm={date:dayKeyOffset(dayOffset).key, serviceId:"", time:null, slots:[], name:"", phone:"+998 "}; actionErr=""; flash=""; render(); return;
-  }
-  if(a==="cancelAdd"){ addForm=null; actionErr=""; render(); return; }
-  if(a==="submitAdd"){ submitManualBooking(); return; }
-
-  if(a==="openExp"){ expForm={category:EXP_CATS[0],custom:"",amount:"",date:dayKeyOffset(0).key,note:""}; expErr=""; render(); return; }
-  if(a==="cancelExp"){ expForm=null; expErr=""; render(); return; }
-  if(a==="submitExp"){ addExpense(); return; }
-  if(a==="delExp"){ deleteExpense(id); return; }
-
-  if(a==="offDay"){
-    const n=Number(v);
-    offDaysEdit = el.checked ? [...new Set([...offDaysEdit,n])] : offDaysEdit.filter(x=>x!==n);
-    return;
-  }
-  if(a==="saveOffDays"){ saveOffDays(); return; }
-  if(a==="submitOff"){ addTimeOff(); return; }
-  if(a==="delOff"){ removeTimeOffGroup(el.dataset.ids); return; }
-
-  if(a==="addService"){
-    addService(
-      document.getElementById("newSvcRu").value,
-      document.getElementById("newSvcUz").value,
-      document.getElementById("newSvcPrice").value,
-      document.getElementById("newSvcDur").value
-    ); return;
-  }
-  if(a==="delService"){ deleteService(id); return; }
-  if(a==="saveService"){
-    const row=el.closest("[data-svc]");
-    saveService(id,
-      row.querySelector('[data-f="name_ru"]').value,
-      row.querySelector('[data-f="name_uz"]').value,
-      row.querySelector('[data-f="price"]').value,
-      row.querySelector('[data-f="duration_min"]').value,
-      row.querySelector('[data-f="price_is_from"]').checked
-    ); return;
-  }
-});
-
-document.addEventListener("change", e=>{
-  const t=e.target, a=t.dataset.a;
-  if(!a) return;
-  if(a==="addSvc"){ addForm.serviceId=t.value; addForm.time=null; refreshAddSlots(); }
-  else if(a==="addDate"){ addForm.date=t.value; addForm.time=null; refreshAddSlots(); }
-  else if(a==="addTime"){ addForm.time=t.value?Number(t.value):null; }
-  else if(a==="expCat"){ expForm.category=t.value; render(); }
-  else if(a==="expDate"){ expForm.date=t.value; }
-  else if(a==="offFrom"){ offForm.from=t.value; }
-  else if(a==="offTo"){ offForm.to=t.value; }
-  else if(a==="offAll"){ offForm.allDay=t.checked; render(); }
-  else if(a==="offFromH"){ offForm.fromH=Number(t.value); }
-  else if(a==="offToH"){ offForm.toH=Number(t.value); }
-});
-document.addEventListener("input", e=>{
-  const t=e.target, a=t.dataset.a;
-  if(a==="addName") addForm.name=t.value;
-  else if(a==="addPhone") addForm.phone=t.value;
-  else if(a==="expCustom") expForm.custom=t.value;
-  else if(a==="expAmount") expForm.amount=t.value;
-  else if(a==="expNote") expForm.note=t.value;
-  else if(a==="offReason") offForm.reason=t.value;
-  else if(t.id==="csearch"){ clientSearch=t.value; renderKeepFocus("csearch"); }
-});
-function renderKeepFocus(id){
-  const scroll=window.scrollY;
+  else if(a==="day"){S.date=v;S.time=null;}
+  else if(a==="slot"){S.time=Number(v);}
+  else if(a==="next3"){step=4;err=false;}
+  else if(a==="next4"){
+    if(S.name.trim().length<2||S.phone.replace(/\D/g,"").length<12){err=true;}else{err=false;step=5;}}
+  else if(a==="back"){
+    bookErr=""; step=Math.max(1,step-1); err=false;}
+  else if(a==="pay"){submit(v);return;}
+  else if(a==="again"){S={svc:null,master:null,date:null,time:null,name:"",phone:"+998 ",method:null};step=1;bookErr="";}
   render();
-  window.scrollTo(0,scroll);
-  const i=document.getElementById(id);
-  if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); }
-}
+  if(a==="svc"||a==="day") refreshBusy();
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="nm") S.name=e.target.value;
+  if(e.target.id==="ph") S.phone=e.target.value;
+});
 
-/* ===== Старт ===== */
-(async function init(){
-  const {data} = await sb.auth.getSession();
-  session = data.session;
-  if(session) await afterLogin(); else render();
-})();
+// Обновляем занятость: при выборе услуги/дня, раз в минуту и при возврате на вкладку
+function refreshBusy(){
+  loadBusy().then(()=>{ if(step===3 && !paying) render(); }).catch(()=>{});
+}
+setInterval(()=>{ if(step===3 && loadState==="ready" && !paying) refreshBusy(); },60000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && step===3 && loadState==="ready" && !paying) refreshBusy(); });
+
+async function init(){
+  loadState="loading"; render();
+  try{
+    DAYS=makeDays();
+    await loadCatalog();
+    await loadBusy();
+    loadState="ready";
+  }catch(e){
+    console.error(e);
+    loadState="error";
+  }
+  render();
+}
+init();
 </script>
 </body>
 </html>
