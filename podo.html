@@ -302,20 +302,34 @@ function clientsGrouped(){
 }
 
 /* ===== Отчёт и расходы ===== */
+// Сколько из расхода относится к выбранному периоду.
+// Разовый — целиком, если дата внутри периода. «На месяц» — делится по дням месяца.
+function expShare(x,from,to){
+  const amount=Number(x.amount||0);
+  const fromMs=Date.parse(keyStart(from)), toMs=Date.parse(keyStart(to)), t=Date.parse(x.spent_at);
+  if(x.kind!=="month") return (t>=fromMs&&t<toMs)?amount:0;
+  const d=new Date(t+TZ_OFF), y=d.getUTCFullYear(), m=d.getUTCMonth();
+  const ms=Date.parse(localISO(y,m,1)), me=Date.parse(localISO(y,m+1,1));
+  const overlap=Math.max(0,Math.min(me,toMs)-Math.max(ms,fromMs));
+  return Math.round(amount*overlap/(me-ms));
+}
 async function loadReport(){
   loading=true; actionErr=""; render();
   const [from,to]=periodKeys(period);
   const [b,e] = await Promise.all([
     sb.from("bookings").select("*,services(name_ru)")
       .gte("start_at",keyStart(from)).lt("start_at",keyStart(to)).order("start_at",{ascending:false}),
-    sb.from("expenses").select("*").gte("spent_at",keyStart(from)).lt("spent_at",keyStart(to)).order("spent_at",{ascending:false})
+    sb.from("expenses").select("*").gte("spent_at",keyStart(from.slice(0,8)+"01")).lt("spent_at",keyStart(to)).order("spent_at",{ascending:false})
   ]);
   loading=false;
   if(b.error){ actionErr=b.error.message; reportBookings=[]; } else reportBookings=b.data||[];
   if(e.error){
     expErr = expMsg(e.error.message);
     expenses=[];
-  } else { expErr=""; expenses=e.data||[]; }
+  } else {
+    expErr="";
+    expenses=(e.data||[]).map(x=>({...x,_share:expShare(x,from,to)})).filter(x=>x._share>0);
+  }
   render();
 }
 function reportStats(){
@@ -323,13 +337,13 @@ function reportStats(){
   const sum=a=>a.reduce((t,b)=>t+Number(b.price||0),0);
   const attended=by("attended"), noShow=by("no_show"), open=by("confirmed");
   const revenue=sum(attended);
-  const spent=expenses.reduce((t,x)=>t+Number(x.amount||0),0);
+  const spent=expenses.reduce((t,x)=>t+x._share,0);
   const byService={}, byCat={};
   for(const b of attended){
     const sn=b.services?b.services.name_ru:"—";
     byService[sn]=byService[sn]||{count:0,sum:0}; byService[sn].count++; byService[sn].sum+=Number(b.price||0);
   }
-  for(const x of expenses) byCat[x.category]=(byCat[x.category]||0)+Number(x.amount||0);
+  for(const x of expenses) byCat[x.category]=(byCat[x.category]||0)+x._share;
   const profit=revenue-spent;
   return {
     revenue, spent, profit,
@@ -348,8 +362,10 @@ async function addExpense(){
   const amount=Number(String(f.amount||"").replace(/\D/g,""));
   if(!cat){ expErr="Впишите название статьи расхода."; render(); return; }
   if(!amount){ expErr="Введите сумму."; render(); return; }
-  if(!f.date){ expErr="Выберите дату."; render(); return; }
-  const {error} = await sb.from("expenses").insert({salon_id:salon.id, spent_at:f.date+"T12:00:00+05:00", category:cat, amount, comment:(f.note||"").trim()||null});
+  const when = f.kind==="month" ? f.month : f.date;
+  if(!when){ expErr=f.kind==="month"?"Выберите месяц.":"Выберите дату."; render(); return; }
+  const spent_at = f.kind==="month" ? f.month+"-01T12:00:00+05:00" : f.date+"T12:00:00+05:00";
+  const {error} = await sb.from("expenses").insert({salon_id:salon.id, spent_at, kind:f.kind==="month"?"month":"once", category:cat, amount, comment:(f.note||"").trim()||null});
   if(error){ expErr=expMsg(error.message); render(); return; }
   expForm=null; loadReport();
 }
@@ -586,10 +602,15 @@ function expFormHtml(){
       <option value="__other" ${f.category==="__other"?"selected":""}>Другое — вписать своё название</option>
     </select>
     ${f.category==="__other"?`<label>Название статьи</label><input data-a="expCustom" value="${esc(f.custom||"")}" placeholder="Например: Лицензия, ремонт, обучение">`:""}
-    <div class="grid2">
-      <div><label>Сумма (сум)</label><input data-a="expAmount" inputmode="numeric" value="${esc(f.amount||"")}" placeholder="500000"></div>
-      <div><label>Дата</label><input type="date" data-a="expDate" value="${esc(f.date)}"></div>
-    </div>
+    <label>Сумма (сум)</label><input data-a="expAmount" inputmode="numeric" value="${esc(f.amount||"")}" placeholder="3000000">
+    <label>Как считать</label>
+    <select data-a="expKind">
+      <option value="month" ${f.kind==="month"?"selected":""}>На месяц (аренда, зарплата, реклама)</option>
+      <option value="once" ${f.kind==="once"?"selected":""}>Разовый — в один день</option>
+    </select>
+    ${f.kind==="month"
+      ?`<label>За какой месяц</label><input type="month" data-a="expMonth" value="${esc(f.month)}"><div class="small">Сумма целиком попадёт в отчёт за этот месяц. В отчётах «Сегодня» и «7 дней» она делится по дням.</div>`
+      :`<label>Дата</label><input type="date" data-a="expDate" value="${esc(f.date)}">`}
     <label>Комментарий (необязательно)</label><input data-a="expNote" value="${esc(f.note||"")}" placeholder="За что платили">
     <div class="row-actions">
       <button class="secondary" data-a="cancelExp">Отмена</button>
@@ -620,7 +641,7 @@ function reportTab(){
     ${expErr?`<div class="err">${esc(expErr)}</div>`:""}
     ${r.byCat.length?r.byCat.map(([n,v])=>`<div class="row"><span>${esc(n)}</span><span>${fmt(v)}</span></div>`).join(""):`<p class="muted">За этот период расходов нет. Добавьте аренду, материалы, рекламу — и здесь появится чистая прибыль.</p>`}
     ${expFormHtml()}
-    ${expenses.length?`<div class="small" style="margin-top:12px">Все расходы за период:</div>`+expenses.map(x=>`<div class="row"><span>${new Date(Date.parse(x.spent_at)+TZ_OFF).toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"})} · ${esc(x.category)}${x.comment?` <span class="small">(${esc(x.comment)})</span>`:""}<br><b>${fmt(x.amount)}</b></span><button class="ghost" data-a="delExp" data-id="${x.id}">Удалить</button></div>`).join(""):""}
+    ${expenses.length?`<div class="small" style="margin-top:12px">Все расходы за период:</div>`+expenses.map(x=>`<div class="row"><span>${x.kind==="month"?new Date(Date.parse(x.spent_at)+TZ_OFF).toLocaleDateString("ru-RU",{month:"long",year:"numeric",timeZone:"UTC"}):new Date(Date.parse(x.spent_at)+TZ_OFF).toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"})} · ${esc(x.category)}${x.comment?` <span class="small">(${esc(x.comment)})</span>`:""}<br><b>${fmt(x.amount)}</b>${x.kind==="month"?` <span class="small">· на месяц${x._share!==Number(x.amount)?`, в этом периоде учтено ${fmt(x._share)}`:""}</span>`:""}</span><button class="ghost" data-a="delExp" data-id="${x.id}">Удалить</button></div>`).join(""):""}
   </div>
   <div class="card"><h3>Популярные услуги</h3>`+
     (r.topServices.length?r.topServices.map(([n,v])=>`<div class="row"><span>${esc(n)}</span><span>${v.count} · ${fmt(v.sum)}</span></div>`).join(""):`<p class="muted">Нет данных за период.</p>`)+
@@ -775,7 +796,7 @@ document.addEventListener("click", async e=>{
   if(a==="cancelAdd"){ addForm=null; actionErr=""; render(); return; }
   if(a==="submitAdd"){ submitManualBooking(); return; }
 
-  if(a==="openExp"){ expForm={category:EXP_CATS[0],custom:"",amount:"",date:dayKeyOffset(0).key,note:""}; expErr=""; render(); return; }
+  if(a==="openExp"){ expForm={kind:"month",category:EXP_CATS[0],custom:"",amount:"",date:dayKeyOffset(0).key,month:dayKeyOffset(0).key.slice(0,7),note:""}; expErr=""; render(); return; }
   if(a==="cancelExp"){ expForm=null; expErr=""; render(); return; }
   if(a==="submitExp"){ addExpense(); return; }
   if(a==="delExp"){ deleteExpense(id); return; }
@@ -818,6 +839,8 @@ document.addEventListener("change", e=>{
   else if(a==="addTime"){ addForm.time=t.value?Number(t.value):null; }
   else if(a==="expCat"){ expForm.category=t.value; render(); }
   else if(a==="expDate"){ expForm.date=t.value; }
+  else if(a==="expMonth"){ expForm.month=t.value; }
+  else if(a==="expKind"){ expForm.kind=t.value; render(); }
   else if(a==="offFrom"){ offForm.from=t.value; }
   else if(a==="offTo"){ offForm.to=t.value; }
   else if(a==="offAll"){ offForm.allDay=t.checked; render(); }
