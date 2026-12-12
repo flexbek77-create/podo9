@@ -308,7 +308,7 @@ async function loadReport(){
   const [b,e] = await Promise.all([
     sb.from("bookings").select("*,services(name_ru)")
       .gte("start_at",keyStart(from)).lt("start_at",keyStart(to)).order("start_at",{ascending:false}),
-    sb.from("expenses").select("*").gte("spent_on",from).lt("spent_on",to).order("spent_on",{ascending:false})
+    sb.from("expenses").select("*").gte("spent_at",keyStart(from)).lt("spent_at",keyStart(to)).order("spent_at",{ascending:false})
   ]);
   loading=false;
   if(b.error){ actionErr=b.error.message; reportBookings=[]; } else reportBookings=b.data||[];
@@ -349,7 +349,7 @@ async function addExpense(){
   if(!cat){ expErr="Впишите название статьи расхода."; render(); return; }
   if(!amount){ expErr="Введите сумму."; render(); return; }
   if(!f.date){ expErr="Выберите дату."; render(); return; }
-  const {error} = await sb.from("expenses").insert({salon_id:salon.id, spent_on:f.date, category:cat, amount, note:(f.note||"").trim()||null});
+  const {error} = await sb.from("expenses").insert({salon_id:salon.id, spent_at:f.date+"T12:00:00+05:00", category:cat, amount, comment:(f.note||"").trim()||null});
   if(error){ expErr=expMsg(error.message); render(); return; }
   expForm=null; loadReport();
 }
@@ -620,7 +620,7 @@ function reportTab(){
     ${expErr?`<div class="err">${esc(expErr)}</div>`:""}
     ${r.byCat.length?r.byCat.map(([n,v])=>`<div class="row"><span>${esc(n)}</span><span>${fmt(v)}</span></div>`).join(""):`<p class="muted">За этот период расходов нет. Добавьте аренду, материалы, рекламу — и здесь появится чистая прибыль.</p>`}
     ${expFormHtml()}
-    ${expenses.length?`<div class="small" style="margin-top:12px">Все расходы за период:</div>`+expenses.map(x=>`<div class="row"><span>${new Date(x.spent_on+"T00:00:00Z").toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"})} · ${esc(x.category)}${x.note?` <span class="small">(${esc(x.note)})</span>`:""}<br><b>${fmt(x.amount)}</b></span><button class="ghost" data-a="delExp" data-id="${x.id}">Удалить</button></div>`).join(""):""}
+    ${expenses.length?`<div class="small" style="margin-top:12px">Все расходы за период:</div>`+expenses.map(x=>`<div class="row"><span>${new Date(Date.parse(x.spent_at)+TZ_OFF).toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"})} · ${esc(x.category)}${x.comment?` <span class="small">(${esc(x.comment)})</span>`:""}<br><b>${fmt(x.amount)}</b></span><button class="ghost" data-a="delExp" data-id="${x.id}">Удалить</button></div>`).join(""):""}
   </div>
   <div class="card"><h3>Популярные услуги</h3>`+
     (r.topServices.length?r.topServices.map(([n,v])=>`<div class="row"><span>${esc(n)}</span><span>${v.count} · ${fmt(v.sum)}</span></div>`).join(""):`<p class="muted">Нет данных за период.</p>`)+
